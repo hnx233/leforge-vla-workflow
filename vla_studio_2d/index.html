@@ -1,0 +1,2914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<link rel="icon" href="data:," />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VLA Studio · 具身智能动作编排调试台</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --card-2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --indigo: #4f46e5;
+    --indigo-soft: #eef2ff;
+    --emerald: #059669;
+    --emerald-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --rose: #e11d48;
+    --rose-soft: #fff1f2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  .app { max-width: 1420px; margin: 0 auto; padding: 16px 20px 28px; }
+
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: #fff; font-weight: 800; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(79,70,229,0.28);
+  }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; padding: 5px 11px; border-radius: 999px;
+    background: var(--emerald-soft); border: 1px solid #a7f3d0; color: #065f46; font-weight: 600;
+  }
+  .status-pill.llm {
+    background: var(--indigo-soft); border-color: #c7d2fe; color: #3730a3;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+  .btn {
+    cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500; transition: 0.15s;
+  }
+  .btn:hover { background: var(--card-2); border-color: #cbd5e1; }
+  .btn.primary { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+  .btn.primary:hover { background: #4338ca; }
+  .btn.green { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+  .btn.green:hover { background: #047857; }
+  .btn.warn { background: var(--rose-soft); color: #be123c; border-color: #fecdd3; }
+  .btn.warn:hover { background: #ffe4e6; }
+
+  .pipeline {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+  }
+  @media (max-width: 900px) { .pipeline { grid-template-columns: repeat(2, 1fr); } }
+  .stage {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; display: flex; align-items: center; gap: 10px; transition: 0.2s;
+  }
+  .stage.active {
+    border-color: var(--indigo); background: var(--indigo-soft);
+    box-shadow: 0 4px 14px rgba(79,70,229,0.12);
+  }
+  .stage.done { border-color: #6ee7b7; background: #f0fdf4; }
+  .stage-ico {
+    width: 30px; height: 30px; border-radius: 8px; background: var(--card-2);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .stage.active .stage-ico { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+  .stage.done .stage-ico { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+  .stage-title { font-size: 13px; font-weight: 700; }
+  .stage-sub { font-size: 11.5px; color: var(--muted); }
+
+  .main-grid {
+    display: grid; grid-template-columns: 1.38fr 1fr; gap: 14px; align-items: start;
+  }
+  @media (max-width: 1050px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .col { display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  .card-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .card-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .ctrl-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--text); }
+
+  .canvas-wrap {
+    position: relative; border: 1px solid var(--border); border-radius: 12px;
+    background: #fbfdff; overflow: hidden;
+  }
+  canvas { display: block; width: 100%; height: auto; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .hud-tl {
+    position: absolute; top: 10px; left: 10px; pointer-events: none;
+    background: rgba(255,255,255,0.92); border: 1px solid var(--border);
+    border-radius: 7px; padding: 3px 9px; font-family: ui-monospace, monospace; font-size: 11.5px; color: #334155;
+  }
+  .hud-br {
+    position: absolute; bottom: 8px; left: 10px; pointer-events: none;
+    background: rgba(255,255,255,0.9); border: 1px solid var(--border);
+    border-radius: 7px; padding: 2px 8px; font-size: 11px; color: var(--muted);
+  }
+
+  .prompt-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .prompt-input {
+    flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    font-size: 13.5px; font-family: inherit; outline: none; background: var(--card-2);
+  }
+  .prompt-input:focus { border-color: var(--indigo); background: #fff; box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    cursor: pointer; font-size: 12px; padding: 5px 10px; border-radius: 8px;
+    background: var(--card-2); border: 1px solid var(--border); color: #334155; transition: 0.15s;
+  }
+  .chip:hover { border-color: var(--indigo); color: var(--indigo); background: var(--indigo-soft); }
+  .chip.multi { border-color: #c7d2fe; background: #f5f7ff; }
+
+  .slot-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .slot-pill {
+    font-size: 12px; padding: 5px 10px; border-radius: 8px;
+    background: var(--card-2); border: 1px solid var(--border);
+  }
+  .slot-pill b { color: var(--indigo); }
+
+  .chunk-list {
+    max-height: 292px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 4px;
+  }
+  .chunk-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2);
+    transition: 0.15s;
+  }
+  .chunk-item.running {
+    border-color: var(--indigo); background: var(--indigo-soft);
+    box-shadow: 0 2px 10px rgba(79,70,229,0.12);
+  }
+  .chunk-item.done { border-color: #a7f3d0; background: #f0fdf4; }
+  .chunk-item.detour { border-left: 3px solid var(--amber); }
+  .chunk-left { display: flex; align-items: center; gap: 10px; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 7px; font-size: 11px; font-weight: 700;
+    font-family: ui-monospace, monospace; display: flex; align-items: center; justify-content: center;
+    background: #e2e8f0; color: #334155; flex-shrink: 0;
+  }
+  .chunk-item.running .step-num { background: var(--indigo); color: #fff; }
+  .chunk-item.done .step-num { background: var(--emerald); color: #fff; }
+  .chunk-name { font-size: 12.5px; font-weight: 600; }
+  .chunk-code { font-size: 11.5px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .chunk-tag {
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+    background: #fff; border: 1px solid var(--border); color: var(--muted);
+  }
+
+  .log-box {
+    height: 158px; overflow-y: auto; background: #0f172a; color: #cbd5e1;
+    border-radius: 10px; padding: 10px 12px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+  }
+  .log-line { margin-bottom: 3px; white-space: pre-wrap; }
+  .log-ok { color: #34d399; }
+  .log-warn { color: #fbbf24; }
+  .log-info { color: #93c5fd; }
+
+  /* Modal */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.45);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; background: #fff; border-radius: 16px;
+    border: 1px solid var(--border); padding: 20px 22px; box-shadow: 0 20px 50px rgba(15,23,42,0.22);
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 16px; }
+  .field { margin-top: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; background: var(--card-2); outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--indigo); background: #fff; }
+  .modal-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; }
+  .test-msg { font-size: 12px; margin-top: 8px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">VLA</div>
+      <div>
+        <h1>VLA Studio · 具身智能动作编排调试台</h1>
+        <p>支持真实大模型（OpenAI / DeepSeek / Ollama）+ 复杂多步指令拆解 + A* 避障路径规划</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <select class="btn" id="exec-mode" onchange="onExecModeChange()" title="切换底层运动执行策略">
+        <option value="nn">🤖 GlobalVLA2DNet (全局注意力闭环)</option>
+        <option value="rule">📐 规则 + A* 避障规划器</option>
+      </select>
+      <span class="status-pill llm" id="engine-pill">解析引擎: 本地多步规划器</span>
+      <span class="status-pill"><span class="status-dot"></span>仿真运行时 · 在线</span>
+      <button class="btn green" onclick="openTrainModal()">📊 2D 训练成绩</button>
+      <button class="btn" onclick="openLlmModal()">⚙ LLM 接入配置</button>
+      <button class="btn" onclick="resetScene()">重置场景</button>
+    </div>
+  </div>
+
+  <div class="pipeline">
+    <div class="stage" id="st-vision">
+      <div class="stage-ico">👁</div>
+      <div><div class="stage-title">Global Scene Encoder</div><div class="stage-sub">全域物体/区域/障碍物 → 29 全局 Token</div></div>
+    </div>
+    <div class="stage" id="st-vlm">
+      <div class="stage-ico">💬</div>
+      <div><div class="stage-title">VLM / 全局理解</div><div class="stage-sub">全局依赖分析 → 结构化任务</div></div>
+    </div>
+    <div class="stage" id="st-decoder">
+      <div class="stage-ico">⚡</div>
+      <div><div class="stage-title">GlobalVLA Policy</div><div class="stage-sub">Self-Attention 全图融合 → chunk=4</div></div>
+    </div>
+    <div class="stage" id="st-exec">
+      <div class="stage-ico">🦾</div>
+      <div><div class="stage-title">Closed-Loop Executor</div><div class="stage-sub">自决策位移 + 夹爪开合 + 完成信号</div></div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="col">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">① 视觉工作区 <span class="card-sub">可拖拽物体与障碍物</span></div>
+          <div class="ctrl-row">
+            <label><input type="checkbox" id="chk-det" checked onchange="draw()"> 检测框</label>
+            <label><input type="checkbox" id="chk-obs" checked onchange="draw()"> 障碍物</label>
+            <label><input type="checkbox" id="chk-noise"> 抓取扰动</label>
+            <button class="btn" onclick="addRandomObject()">+ 物体</button>
+            <button class="btn warn" onclick="addObstacle()">+ 障碍物</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="scene" width="760" height="430"></canvas>
+          <div class="hud-tl" id="hud-tl">obs.t = 0.0s | det=4 | obs=1</div>
+          <div class="hud-br">拖拽物体或红色障碍挡板 · 点击空白处移动夹爪</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">② 自然语言指令 <span class="card-sub">Language Input</span></div>
+          <span class="card-sub">支持复合多步（先…再…最后…）/ 避障绕行 / 堆叠 / 推动 / 分类</span>
+        </div>
+        <div class="prompt-row">
+          <input id="prompt-input" class="prompt-input" value="先绕开障碍物把红色方块放进蓝色托盘，再抓取绿色球放到黄色收纳区" placeholder="输入复杂中文指令，例如：先把红色方块放进蓝色托盘，再把绿色球放到黄色收纳区，最后推动黄色瓶子向右" />
+          <button class="btn primary" id="btn-run" onclick="runPrompt()">执行指令</button>
+        </div>
+        <div class="presets">
+          <button class="chip multi" onclick="usePreset('先绕开障碍物把红色方块放进蓝色托盘，再抓取绿色球放到黄色收纳区')">多步+避障：红块→蓝盘，再抓绿球→黄区</button>
+          <button class="chip multi" onclick="usePreset('先把黄色瓶子推向右，再把红色方块堆叠到蓝色方块上')">多步：先推黄瓶再堆叠方块</button>
+          <button class="chip" onclick="usePreset('把所有方块避障分类到黄色收纳区')">把所有方块避障分类到黄色收纳区</button>
+          <button class="chip" onclick="usePreset('把红色方块放进蓝色托盘')">把红色方块放进蓝色托盘</button>
+          <button class="chip" onclick="usePreset('推动黄色瓶子向右')">推动黄色瓶子向右</button>
+          <button class="chip" onclick="resetScene()">重置当前场景</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">③ 任务理解 <span class="card-sub">结构化槽位</span></div>
+          <span class="card-sub" id="slot-meta">chunk=4 · 0 块 · 语言 ≈0 tok</span>
+        </div>
+        <div class="slot-grid" id="slot-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">④ 动作序列 <span class="card-sub">Action Chunks</span></div>
+          <div class="ctrl-row">
+            <button class="btn" id="btn-copy" onclick="copyCode(this)">复制代码</button>
+            <button class="btn green" id="btn-export" onclick="exportTrajectory()">导出轨迹 JSON</button>
+          </div>
+        </div>
+        <div class="chunk-list" id="chunk-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">⑤ 执行日志 <span class="card-sub">Telemetry</span></div>
+          <button class="btn" onclick="clearLogs()">清空</button>
+        </div>
+        <div class="log-box" id="log-box"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LLM Config Modal -->
+<div class="modal-mask" id="llm-modal">
+  <div class="modal">
+    <h3>⚙ 接入真实大模型（OpenAI 兼容接口）</h3>
+    <div class="card-sub">配置仅保存在本地浏览器 <code>localStorage</code>，通过本地 <code>serve.py</code> 的 <code>/api/plan</code> 转发，避免浏览器跨域限制。</div>
+
+    <div class="field">
+      <label>规划模式</label>
+      <select id="llm-mode">
+        <option value="auto">自动（优先真实 LLM，无 Key 或失败时自动回退本地多步规划器）</option>
+        <option value="llm">仅真实 LLM（失败不回退）</option>
+        <option value="local">仅本地多步规划器（离线秒响应）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>快捷模板</label>
+      <div class="ctrl-row">
+        <button class="btn" onclick="applyPreset('deepseek')">DeepSeek</button>
+        <button class="btn" onclick="applyPreset('openai')">OpenAI</button>
+        <button class="btn" onclick="applyPreset('ollama')">本地 Ollama (无需 Key)</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Base URL</label>
+      <input id="llm-url" placeholder="https://api.deepseek.com/v1" />
+    </div>
+    <div class="field">
+      <label>Model 名称</label>
+      <input id="llm-model" placeholder="deepseek-chat" />
+    </div>
+    <div class="field">
+      <label>API Key（留空则尝试读取本机环境变量，或用于本地 Ollama）</label>
+      <input id="llm-key" type="password" placeholder="sk-..." />
+    </div>
+
+    <div class="test-msg" id="llm-test-msg"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="testLlm()">测试连通</button>
+      <div class="ctrl-row">
+        <button class="btn" onclick="closeLlmModal()">取消</button>
+        <button class="btn primary" onclick="saveLlmConfig()">保存配置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 2D Policy Training Report Modal -->
+<div class="modal-mask" id="train-modal">
+  <div class="modal" style="max-width:680px">
+    <h3>📊 2D 策略网络训练与 100 集闭环评测报告</h3>
+    <div class="card-sub" id="train-sub">正在加载 checkpoints/train_report_2d.json ...</div>
+    <div id="train-kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px"></div>
+    <div style="margin-top:14px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px">
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px">训练 / 验证 Loss 收敛曲线（60 Epochs）</div>
+      <svg id="train-loss-svg" viewBox="0 0 600 170" style="width:100%;height:auto;display:block"></svg>
+    </div>
+    <div id="train-paths" style="margin-top:10px;font-size:11.5px;color:var(--muted);font-family:ui-monospace,monospace"></div>
+    <div class="modal-foot" style="justify-content:flex-end">
+      <button class="btn primary" onclick="document.getElementById('train-modal').classList.remove('open')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+
+const ZONES = [
+  { id: 'blue-tray', label: '蓝色托盘', aliases: ['蓝色托盘', '蓝托盘', '蓝色盘子', '蓝盘子', '蓝色盘', '蓝盘', '蓝色区域', '蓝区', '托盘', '盘子'], x: 545, y: 24, w: 185, h: 174, stroke: '#60a5fa', fill: 'rgba(219, 234, 254, 0.45)', titleColor: '#1d4ed8' },
+  { id: 'yellow-bin', label: '黄色收纳区', aliases: ['黄色收纳区', '黄收纳区', '黄色收纳盒', '黄收纳盒', '黄色托盘', '黄托盘', '黄色盘子', '黄盘子', '黄色盘', '黄盘', '黄色区域', '黄区', '收纳区', '收纳盒'], x: 545, y: 218, w: 185, h: 194, stroke: '#f59e0b', fill: 'rgba(254, 243, 199, 0.45)', titleColor: '#b45309' }
+];
+
+const INITIAL_OBJECTS = [
+  { id: 'yellow-bottle', label: '黄色瓶子', aliases: ['黄色瓶子', '黄瓶子', '黄色水瓶', '黄水瓶', '黄瓶', '瓶子'], color: '黄', kind: 'bottle', x: 215, y: 150, w: 28, h: 42, fill: '#f59e0b', stroke: '#b45309', conf: 0.93, layer: 0, stackedOnId: null, angleDeg: 0 },
+  { id: 'green-ball', label: '绿色球', aliases: ['绿色球', '绿球', '绿色圆球', '绿圆球', '绿色小球', '绿小球', '圆球', '球'], color: '绿', kind: 'ball', x: 340, y: 285, r: 22, fill: '#10b981', stroke: '#047857', conf: 0.92, layer: 0, stackedOnId: null, angleDeg: 0 },
+  { id: 'blue-cube', label: '蓝色方块', aliases: ['蓝色方块', '蓝方块', '蓝色正方体', '蓝正方体', '蓝色块', '蓝块'], color: '蓝', kind: 'cube', x: 245, y: 335, w: 40, h: 40, fill: '#3b82f6', stroke: '#1d4ed8', conf: 0.91, layer: 0, stackedOnId: null, angleDeg: -12 },
+  { id: 'red-cube', label: '红色方块', aliases: ['红色方块', '红方块', '红色正方体', '红正方体', '红色块', '红块'], color: '红', kind: 'cube', x: 350, y: 112, w: 40, h: 40, fill: '#ef4444', stroke: '#b91c1c', conf: 0.90, layer: 0, stackedOnId: null, angleDeg: 14 }
+];
+
+const INITIAL_OBSTACLES = [
+  { id: 'obs-1', label: '障碍挡板', x: 475, y: 195, w: 42, h: 112 }
+];
+
+const EXTRA_TEMPLATES = [
+  { id: 'purple-cube', label: '紫色方块', aliases: ['紫色方块', '紫方块', '紫色正方体', '紫正方体', '紫色块', '紫块'], color: '紫', kind: 'cube', w: 38, h: 38, fill: '#a855f7', stroke: '#7e22ce', conf: 0.91 },
+  { id: 'red-cube', label: '红色方块', aliases: ['红色方块', '红方块', '红色正方体', '红正方体', '红色块', '红块'], color: '红', kind: 'cube', w: 40, h: 40, fill: '#ef4444', stroke: '#b91c1c', conf: 0.90 },
+  { id: 'blue-cube', label: '蓝色方块', aliases: ['蓝色方块', '蓝方块', '蓝色正方体', '蓝正方体', '蓝色块', '蓝块'], color: '蓝', kind: 'cube', w: 40, h: 40, fill: '#3b82f6', stroke: '#1d4ed8', conf: 0.91 },
+  { id: 'orange-ball', label: '橙色球', aliases: ['橙色球', '橙球', '橘色球', '橘球', '橙色圆球'], color: '橙', kind: 'ball', r: 20, fill: '#fb923c', stroke: '#c2410c', conf: 0.89 },
+  { id: 'cyan-bottle', label: '青色瓶子', aliases: ['青色瓶子', '青瓶子', '青瓶', '青色水瓶'], color: '青', kind: 'bottle', w: 26, h: 40, fill: '#06b6d4', stroke: '#0e7490', conf: 0.90 }
+];
+
+const MAX_UI_OBJECTS = 18;
+const MAX_NN_OBJECTS = 20;
+const MAX_NN_ZONES = 2;
+const MAX_NN_OBSTACLES = 6;
+const TOTAL_NN_TOKENS = 1 + MAX_NN_OBJECTS + MAX_NN_ZONES + MAX_NN_OBSTACLES;
+const STEP_BUDGET = 120;
+
+let objects = [];
+let obstacles = [];
+let arm = { x: 110, y: 215, homeX: 110, homeY: 215, open: 1.0, z: 0.14, holdingId: null, trail: [], plannedPath: [], nnLookahead: [] };
+let policy2dReady = false;
+let trainReportCache = null;
+let simTime = 0;
+let dragItem = null; // { kind: 'obj'|'obs', ref }
+let dragOffset = { x: 0, y: 0 };
+let isExecuting = false;
+let runSeq = 0;
+let currentPlan = [];
+let lastPlanSnapshot = [];
+let lastSnapshotReason = '尚未生成可执行动作序列';
+let episodeStepCount = 0;
+let episodeBudgetExceeded = false;
+let lastEpisodeStatus = 'IDLE';
+let currentStepIdx = -1;
+let currentSlots = { intent: '待命 Idle', target: '—', destination: '—', visTok: 256, langTok: 0, actTok: 0, engine: '本地多步规划器' };
+let extraIdx = 0;
+let obsIdx = 1;
+let recordedWaypoints = [];
+let lastExecutedPrompt = '';
+
+function getLlmConfig() {
+  try {
+    return JSON.parse(localStorage.getItem('vla_2d_llm_cfg') || 'null') || {
+      mode: 'auto', base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat', api_key: ''
+    };
+  } catch {
+    return { mode: 'auto', base_url: 'https://api.deepseek.com/v1', model: 'deepseek-chat', api_key: '' };
+  }
+}
+
+function updateEngineBadge(text) {
+  document.getElementById('engine-pill').textContent = `解析引擎: ${text}`;
+}
+
+function openLlmModal() {
+  const cfg = getLlmConfig();
+  document.getElementById('llm-mode').value = cfg.mode || 'auto';
+  document.getElementById('llm-url').value = cfg.base_url || '';
+  document.getElementById('llm-model').value = cfg.model || '';
+  document.getElementById('llm-key').value = cfg.api_key || '';
+  document.getElementById('llm-test-msg').textContent = '';
+  document.getElementById('llm-modal').classList.add('open');
+}
+
+function closeLlmModal() {
+  document.getElementById('llm-modal').classList.remove('open');
+}
+
+function applyPreset(name) {
+  if (name === 'deepseek') {
+    document.getElementById('llm-url').value = 'https://api.deepseek.com/v1';
+    document.getElementById('llm-model').value = 'deepseek-chat';
+  } else if (name === 'openai') {
+    document.getElementById('llm-url').value = 'https://api.openai.com/v1';
+    document.getElementById('llm-model').value = 'gpt-4o-mini';
+  } else if (name === 'ollama') {
+    document.getElementById('llm-url').value = 'http://127.0.0.1:11434/v1';
+    document.getElementById('llm-model').value = 'qwen2.5:7b';
+    document.getElementById('llm-key').value = '';
+  }
+}
+
+function saveLlmConfig() {
+  const cfg = {
+    mode: document.getElementById('llm-mode').value,
+    base_url: document.getElementById('llm-url').value.trim(),
+    model: document.getElementById('llm-model').value.trim(),
+    api_key: document.getElementById('llm-key').value.trim(),
+  };
+  localStorage.setItem('vla_2d_llm_cfg', JSON.stringify(cfg));
+  updateEngineBadge(cfg.mode === 'local' ? '本地多步规划器' : (cfg.api_key ? `LLM (${cfg.model})` : '自动 (无Key回退本地)'));
+  closeLlmModal();
+  addLog(`[SYS] 已更新解析配置: mode=${cfg.mode}, model=${cfg.model}`, 'log-info');
+}
+
+async function testLlm() {
+  const msgEl = document.getElementById('llm-test-msg');
+  msgEl.textContent = '正在测试 /api/plan 连通性...';
+  const cfg = {
+    base_url: document.getElementById('llm-url').value.trim(),
+    model: document.getElementById('llm-model').value.trim(),
+    api_key: document.getElementById('llm-key').value.trim(),
+  };
+  try {
+    const r = await fetch('/api/plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...cfg,
+        prompt: '把红色方块放进蓝色托盘',
+        objects: objects.map(o => ({ id: o.id, label: o.label, kind: o.kind, x: Math.round(o.x), y: Math.round(o.y), layer: o.layer || 0, stacked_on: o.stackedOnId || null, angle_deg: Math.round(o.angleDeg || 0) })),
+        zones: ZONES.map(z => ({ id: z.id, label: z.label, cx: Math.round(z.x + z.w / 2), cy: Math.round(z.y + z.h / 2) })),
+        obstacles: obstacles.map(ob => ({ id: ob.id, x: ob.x, y: ob.y, w: ob.w, h: ob.h }))
+      })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      msgEl.style.color = '#059669';
+      msgEl.textContent = `连通成功！模型 ${d.model} 返回 ${(d.plan.tasks || []).length} 个子任务。`;
+    } else {
+      msgEl.style.color = '#d97706';
+      msgEl.textContent = `未连通真实 LLM：${d.error}（运行将自动回退本地多步规划器）`;
+    }
+  } catch (e) {
+    msgEl.style.color = '#e11d48';
+    msgEl.textContent = `请求 /api/plan 失败: ${e}`;
+  }
+}
+
+function addLog(msg, cls = '') {
+  const box = document.getElementById('log-box');
+  const ts = new Date().toTimeString().slice(0, 8);
+  const div = document.createElement('div');
+  div.className = 'log-line ' + cls;
+  div.textContent = `${ts} ${msg}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearLogs() {
+  document.getElementById('log-box').innerHTML = '';
+}
+
+function setStage(activeId, doneIds = []) {
+  for (const id of ['st-vision', 'st-vlm', 'st-decoder', 'st-exec']) {
+    const el = document.getElementById(id);
+    el.classList.remove('active', 'done');
+    if (doneIds.includes(id)) el.classList.add('done');
+    else if (id === activeId) el.classList.add('active');
+  }
+}
+
+function updatePlanButtons() {
+  const hasPlan = (currentPlan.length > 0) || (lastPlanSnapshot.length > 0);
+  const btnCopy = document.getElementById('btn-copy');
+  const btnExport = document.getElementById('btn-export');
+  const tip = hasPlan ? '' : (lastSnapshotReason || '当前暂无动作序列，请先执行指令');
+  if (btnCopy) {
+    btnCopy.disabled = !hasPlan;
+    btnCopy.style.opacity = hasPlan ? '1' : '0.45';
+    btnCopy.style.cursor = hasPlan ? 'pointer' : 'not-allowed';
+    btnCopy.title = tip;
+  }
+  if (btnExport) {
+    btnExport.disabled = !hasPlan;
+    btnExport.style.opacity = hasPlan ? '1' : '0.45';
+    btnExport.style.cursor = hasPlan ? 'pointer' : 'not-allowed';
+    btnExport.title = tip;
+  }
+}
+
+function recordBudgetStep(delta = 1) {
+  episodeStepCount += delta;
+  if (!episodeBudgetExceeded && episodeStepCount > STEP_BUDGET) {
+    episodeBudgetExceeded = true;
+    lastEpisodeStatus = 'BUDGET_EXCEED';
+    addLog(`[BUDGET] BUDGET_EXCEED: 当前回合累计执行步数 (${episodeStepCount} 步) 超过预算上限 (${STEP_BUDGET} 步)`, 'log-warn');
+    renderSlots();
+  }
+}
+
+function renderSlots() {
+  const numChunks = Math.ceil(currentPlan.length / 4);
+  const metaEl = document.getElementById('slot-meta');
+  const budgetTxt = episodeBudgetExceeded
+    ? ` · ⚠ BUDGET_EXCEED (${episodeStepCount}/${STEP_BUDGET})`
+    : (episodeStepCount > 0 ? ` · 步数 ${episodeStepCount}/${STEP_BUDGET}` : '');
+  metaEl.textContent = `chunk=4 · ${numChunks} 块 · 语言 ≈${currentSlots.langTok} tok${budgetTxt}`;
+  metaEl.style.color = episodeBudgetExceeded ? 'var(--rose)' : '';
+  document.getElementById('slot-grid').innerHTML = `
+    <div class="slot-pill">意图 <b>${currentSlots.intent}</b></div>
+    <div class="slot-pill">目标物体 <b>${currentSlots.target}</b></div>
+    <div class="slot-pill">目标位置 <b>${currentSlots.destination}</b></div>
+    <div class="slot-pill">视觉 token <b>${currentSlots.visTok}</b></div>
+    <div class="slot-pill">语言 token <b>≈${currentSlots.langTok}</b></div>
+    <div class="slot-pill">动作 token <b>≈${currentSlots.actTok}</b></div>
+    ${episodeBudgetExceeded ? `<div class="slot-pill" style="border-color:#fda4af;background:#fff1f2;color:#be123c">预算状态 <b>BUDGET_EXCEED (${episodeStepCount}/${STEP_BUDGET})</b></div>` : ''}
+  `;
+}
+
+function renderChunks() {
+  updatePlanButtons();
+  const list = document.getElementById('chunk-list');
+  if (!currentPlan.length) {
+    list.innerHTML = '<div class="card-sub" style="padding:12px">暂无动作块，请在下方输入自然语言指令并点击执行。</div>';
+    return;
+  }
+  list.innerHTML = currentPlan.map((s, i) => {
+    const cls = [
+      i < currentStepIdx ? 'done' : (i === currentStepIdx ? 'running' : ''),
+      s.isDetour ? 'detour' : ''
+    ].join(' ');
+    const chunkId = 'C' + (Math.floor(i / 4) + 1);
+    return `
+      <div class="chunk-item ${cls}" id="chunk-step-${i}">
+        <div class="chunk-left">
+          <div class="step-num">${String(i + 1).padStart(2, '0')}</div>
+          <div>
+            <div class="chunk-name">${s.label}</div>
+            <div class="chunk-code">${s.code}</div>
+          </div>
+        </div>
+        <span class="chunk-tag">${s.isDetour ? '避障 ' : ''}${chunkId}</span>
+      </div>
+    `;
+  }).join('');
+  if (currentStepIdx >= 0) {
+    document.getElementById(`chunk-step-${currentStepIdx}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function isSpotFreeLive(cx, cy, obj, allObjects, gapX = 10, gapY = 18, targetLayer = 0) {
+  if (cx < 45 || cx > canvas.width - 30 || cy < 45 || cy > canvas.height - 30) return false;
+  if (pointBlocked(cx, cy, 18)) return false;
+  const s1 = getObjHalfSize(obj);
+  for (const other of allObjects) {
+    if (other.id === obj.id) continue;
+    if ((other.layer || 0) !== targetLayer) continue;
+    const s2 = getObjHalfSize(other);
+    if (Math.abs(cx - other.x) < s1.hw + s2.hw + gapX && Math.abs(cy - other.y) < s1.hh + s2.hh + gapY) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function findNearestSafeDropSpot(obj, sx, sy, allObjects) {
+  const rad = getObjRadius(obj);
+  const straddlesZoneBorder = (cx, cy) => ZONES.some(z => {
+    const insideCenter = cx >= z.x + 24 && cx <= z.x + z.w - 24 && cy >= z.y + 44 && cy <= z.y + z.h - 24;
+    const touchesZone = cx + rad + 4 > z.x && cx - rad - 4 < z.x + z.w && cy + rad + 4 > z.y && cy - rad - 4 < z.y + z.h;
+    return touchesZone && !insideCenter;
+  });
+  const cx0 = Math.max(120, Math.min(canvas.width - 35, Math.round(sx)));
+  const cy0 = Math.max(55, Math.min(canvas.height - 35, Math.round(sy)));
+  if (!straddlesZoneBorder(cx0, cy0) && isSpotFreeLive(cx0, cy0, obj, allObjects, 10, 18)) {
+    return { x: cx0, y: cy0 };
+  }
+  for (let r = 18; r <= 220; r += 18) {
+    for (let deg = 0; deg < 360; deg += 30) {
+      const a = (deg * Math.PI) / 180;
+      const nx = Math.round(cx0 + r * Math.cos(a));
+      const ny = Math.round(cy0 + r * Math.sin(a));
+      if (nx < 120 || nx > canvas.width - 35 || ny < 55 || ny > canvas.height - 35) continue;
+      if (straddlesZoneBorder(nx, ny)) continue;
+      if (isSpotFreeLive(nx, ny, obj, allObjects, 10, 18)) {
+        return { x: nx, y: ny };
+      }
+    }
+  }
+  const curPos = {};
+  allObjects.forEach(o => { curPos[o.id] = { x: o.x, y: o.y }; });
+  const tbl = findFreeTableSpot(obj, curPos, allObjects);
+  if (isSpotFreeLive(tbl.x, tbl.y, obj, allObjects, 10, 18)) return tbl;
+  return null;
+}
+
+function releaseHeldObjectOnCancel() {
+  if (!arm.holdingId) return;
+  const ho = objects.find(o => o.id === arm.holdingId);
+  if (!ho) {
+    arm.holdingId = null;
+    arm.open = 1.0;
+    return;
+  }
+  const safeSpot = findNearestSafeDropSpot(ho, arm.x, arm.y, objects);
+  if (!safeSpot) {
+    addLog(`[WARN] 任务被中断，周围无无碰撞空位，保持夹持: ${ho.label}`, 'log-warn');
+    draw();
+    return;
+  }
+  ho.x = safeSpot.x;
+  ho.y = safeSpot.y;
+  ho.layer = 0;
+  ho.stackedOnId = null;
+  arm.holdingId = null;
+  arm.open = 1.0;
+  arm.z = 0.03;
+  addLog(`[SYS] 任务被中断，已无碰撞释放夹持物体: ${ho.label} @ (${ho.x}, ${ho.y})`, 'log-warn');
+  draw();
+}
+
+function resetScene() {
+  runSeq++;
+  isExecuting = false;
+  objects = INITIAL_OBJECTS.map(o => ({ ...o, layer: 0, stackedOnId: null }));
+  obstacles = INITIAL_OBSTACLES.map(ob => ({ ...ob }));
+  arm = { x: 110, y: 215, homeX: 110, homeY: 215, open: 1.0, z: 0.14, holdingId: null, trail: [], plannedPath: [], nnLookahead: [] };
+  extraIdx = 0;
+  obsIdx = 1;
+  currentPlan = [];
+  lastPlanSnapshot = [];
+  lastSnapshotReason = '场景刚重置，暂无可执行动作序列';
+  episodeStepCount = 0;
+  episodeBudgetExceeded = false;
+  lastEpisodeStatus = 'IDLE';
+  currentStepIdx = -1;
+  recordedWaypoints = [];
+  lastExecutedPrompt = '';
+  currentSlots = { intent: '待命 Idle', target: '—', destination: '—', visTok: 256, langTok: 0, actTok: 0 };
+  setStage(null, []);
+  renderSlots();
+  renderChunks();
+  updatePlanButtons();
+  draw();
+  addLog('[SYS] 场景已重置为初始桌面状态 (4 个物体 + 1 个障碍挡板)', 'log-info');
+}
+
+function addRandomObject() {
+  if (objects.length >= MAX_UI_OBJECTS) {
+    addLog(`[WARN] 已达到场景物体上限 (${MAX_UI_OBJECTS} 个)`, 'log-warn');
+    return;
+  }
+  const tpl = EXTRA_TEMPLATES[extraIdx % EXTRA_TEMPLATES.length];
+  const curPos = {};
+  objects.forEach(o => { curPos[o.id] = { x: o.x, y: o.y, layer: o.layer || 0 }; });
+
+  let chosen = null;
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const x = 155 + Math.round(Math.random() * 270);
+    const y = 65 + Math.round(Math.random() * 305);
+    if (ZONES.some(z => isInsideZone(z, x, y))) continue;
+    if (pointBlocked(x, y, 28)) continue;
+    if (isSpotCollisionFree(x, y, tpl, curPos, objects, 14, 24, 0)) {
+      chosen = { x, y };
+      break;
+    }
+  }
+  if (!chosen) {
+    for (let y = 70; y <= 370 && !chosen; y += 20) {
+      for (let x = 155; x <= 425 && !chosen; x += 20) {
+        if (ZONES.some(z => isInsideZone(z, x, y))) continue;
+        if (pointBlocked(x, y, 28)) continue;
+        if (isSpotCollisionFree(x, y, tpl, curPos, objects, 12, 22, 0)) {
+          chosen = { x, y };
+        }
+      }
+    }
+  }
+  if (!chosen) {
+    addLog('[WARN] 桌面工作区已满，无法继续新增无重叠物体', 'log-warn');
+    return;
+  }
+  extraIdx++;
+  const cubeAngles = [-16, 12, -9, 18, 7, -14];
+  const angleDeg = tpl.kind === 'cube' ? cubeAngles[(extraIdx - 1) % cubeAngles.length] : 0;
+  const obj = { ...tpl, id: tpl.id + '-' + extraIdx, x: chosen.x, y: chosen.y, layer: 0, stackedOnId: null, angleDeg };
+  objects.push(obj);
+  draw();
+  addLog(`[VIS] 新增物体: ${obj.label}${angleDeg ? ` (倾角 ${angleDeg > 0 ? '+' : ''}${angleDeg}°)` : ''} @ (${obj.x}, ${obj.y})`, 'log-info');
+}
+
+function addObstacle() {
+  document.getElementById('chk-obs').checked = true;
+  const w = 44, h = 92;
+  let chosen = null;
+  const fits = (cx, cy) => {
+    for (const z of ZONES) {
+      if (cx + w / 2 + 16 > z.x && cx - w / 2 - 16 < z.x + z.w && cy + h / 2 + 16 > z.y && cy - h / 2 - 16 < z.y + z.h) return false;
+    }
+    for (const ob of obstacles) {
+      if (Math.abs(cx - ob.x) < (w + ob.w) / 2 + 20 && Math.abs(cy - ob.y) < (h + ob.h) / 2 + 20) return false;
+    }
+    for (const o of objects) {
+      const r = getObjRadius(o);
+      if (Math.abs(cx - o.x) < w / 2 + r + 20 && Math.abs(cy - o.y) < h / 2 + r + 24) return false;
+    }
+    return true;
+  };
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const cx = 190 + Math.round(Math.random() * 305);
+    const cy = 75 + Math.round(Math.random() * 275);
+    if (fits(cx, cy)) { chosen = { x: cx, y: cy }; break; }
+  }
+  if (!chosen) {
+    for (let cy = 75; cy <= 350 && !chosen; cy += 22) {
+      for (let cx = 190; cx <= 495 && !chosen; cx += 22) {
+        if (fits(cx, cy)) chosen = { x: cx, y: cy };
+      }
+    }
+  }
+  if (!chosen) {
+    addLog('[WARN] 桌面已无安全空位放置新障碍物', 'log-warn');
+    return;
+  }
+  obsIdx++;
+  const ob = { id: `obs-${obsIdx}`, label: `障碍物 ${obsIdx}`, x: chosen.x, y: chosen.y, w, h };
+  obstacles.push(ob);
+  draw();
+  addLog(`[OBS] 新增障碍物 ${ob.label} @ (${ob.x}, ${ob.y})`, 'log-warn');
+}
+
+function usePreset(text) {
+  document.getElementById('prompt-input').value = text;
+  runPrompt();
+}
+
+// ---------------- A* 2D Obstacle & Object Avoidance Planner ----------------
+function pointBlocked(x, y, pad = 26, objGuard = null) {
+  if (document.getElementById('chk-obs').checked) {
+    for (const ob of obstacles) {
+      if (x >= ob.x - ob.w / 2 - pad && x <= ob.x + ob.w / 2 + pad &&
+          y >= ob.y - ob.h / 2 - pad && y <= ob.y + ob.h / 2 + pad) {
+        return true;
+      }
+    }
+  }
+  if (objGuard) {
+    const ignore = objGuard.ignoreIds;
+    const simPos = objGuard.simPositions;
+    for (const o of objects) {
+      if (ignore && ignore.has(o.id)) continue;
+      const p = (simPos && simPos[o.id]) ? simPos[o.id] : o;
+      const s = getObjHalfSize(o);
+      if (x >= p.x - s.hw - 12 && x <= p.x + s.hw + 12 &&
+          y >= p.y - s.hh - 12 && y <= p.y + s.hh + 12) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function segmentBlocked(x1, y1, x2, y2, pad = 24, objGuard = null) {
+  const hasObs = document.getElementById('chk-obs').checked && obstacles.length;
+  if (!hasObs && !objGuard) return false;
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  const steps = Math.max(4, Math.ceil(dist / 8));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const px = x1 + (x2 - x1) * t;
+    const py = y1 + (y2 - y1) * t;
+    if (objGuard && (Math.hypot(px - x1, py - y1) < 16 || Math.hypot(px - x2, py - y2) < 16)) {
+      if (pointBlocked(px, py, pad, null)) return true;
+      continue;
+    }
+    if (pointBlocked(px, py, pad, objGuard)) return true;
+  }
+  return false;
+}
+
+function planDetourPath(sx, sy, tx, ty, objGuard = null) {
+  if (!segmentBlocked(sx, sy, tx, ty, 24, objGuard)) {
+    return [{ x: Math.round(tx), y: Math.round(ty), isDetour: false }];
+  }
+  const CELL = 20;
+  const COLS = Math.floor(canvas.width / CELL);
+  const ROWS = Math.floor(canvas.height / CELL);
+  const toCell = (x, y) => [
+    Math.max(1, Math.min(COLS - 2, Math.round(x / CELL))),
+    Math.max(1, Math.min(ROWS - 2, Math.round(y / CELL)))
+  ];
+  const [sc, sr] = toCell(sx, sy);
+  const [tc, tr] = toCell(tx, ty);
+
+  const key = (c, r) => `${c},${r}`;
+  const open = [[sc, sr, 0]];
+  const came = {};
+  const gScore = { [key(sc, sr)]: 0 };
+  const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+
+  while (open.length) {
+    open.sort((a, b) => a[2] - b[2]);
+    const [c, r] = open.shift();
+    if (c === tc && r === tr) {
+      const rawPts = [];
+      let cur = key(tc, tr);
+      while (cur && cur !== key(sc, sr)) {
+        const [cc, rr] = cur.split(',').map(Number);
+        rawPts.unshift({ x: cc * CELL, y: rr * CELL });
+        cur = came[cur];
+      }
+      // Line-of-sight smoothing
+      const waypoints = [];
+      let anchor = { x: sx, y: sy };
+      for (let i = 0; i < rawPts.length; i++) {
+        if (i === rawPts.length - 1 || segmentBlocked(anchor.x, anchor.y, rawPts[i + 1].x, rawPts[i + 1].y, 24, objGuard)) {
+          const pt = rawPts[i];
+          const isLast = (i === rawPts.length - 1);
+          waypoints.push({ x: isLast ? Math.round(tx) : pt.x, y: isLast ? Math.round(ty) : pt.y, isDetour: !isLast });
+          anchor = pt;
+        }
+      }
+      return waypoints.length ? waypoints : [{ x: Math.round(tx), y: Math.round(ty), isDetour: false }];
+    }
+    for (const [dc, dr, cost] of dirs) {
+      const nc = c + dc, nr = r + dr;
+      if (nc < 1 || nc >= COLS - 1 || nr < 1 || nr >= ROWS - 1) continue;
+      const wx = nc * CELL, wy = nr * CELL;
+      const nearEnd = (Math.hypot(wx - sx, wy - sy) < 18 || Math.hypot(wx - tx, wy - ty) < 18);
+      if (!(nc === tc && nr === tr) && !(nc === sc && nr === sr) && pointBlocked(wx, wy, 24, nearEnd ? null : objGuard)) continue;
+      const nk = key(nc, nr);
+      const ng = gScore[key(c, r)] + cost;
+      if (gScore[nk] === undefined || ng < gScore[nk]) {
+        gScore[nk] = ng;
+        came[nk] = key(c, r);
+        const h = Math.hypot(tc - nc, tr - nr);
+        open.push([nc, nr, ng + h]);
+      }
+    }
+  }
+  // 不可达：A* open 清空仍未找到路径。禁止退化直线（会穿模），返回 null 交由上层做不可达判断。
+  return null;
+}
+
+function normalizeAngleDelta(fromDeg, toDeg) {
+  return ((toDeg - fromDeg + 540) % 360) - 180;
+}
+
+// 检测臂从 (fromX,fromY) 抓取 obj 的避障路径是否被另一物体阻挡；
+// 被挡时返回「移开它即可通行的挡路物」，否则返回 null（含挡板/边界等不可移障碍）。
+function findPathBlocker(fromX, fromY, obj, vPos, simObjects, plannedTargetIds) {
+  const tx = vPos[obj.id].x, ty = vPos[obj.id].y;
+  if (planDetourPath(fromX, fromY, tx, ty, { simPositions: vPos, ignoreIds: new Set([obj.id]) })) {
+    return null;
+  }
+  for (const o2 of simObjects) {
+    if (o2.id === obj.id) continue;
+    if (plannedTargetIds && plannedTargetIds.has(o2.id)) continue; // 已计划被移动的物体不再额外介入
+    if (planDetourPath(fromX, fromY, tx, ty, { simPositions: vPos, ignoreIds: new Set([obj.id, o2.id]) })) {
+      return o2;
+    }
+  }
+  return null;
+}
+
+// ---------------- Global Scene Pre-Inspection & Conflict Resolution ----------------
+function resolveGlobalPlan(rawTasks, simObjects) {
+  const vPos = {};
+  simObjects.forEach(o => {
+    vPos[o.id] = {
+      x: o.x,
+      y: o.y,
+      layer: o.layer || 0,
+      stackedOnId: o.stackedOnId || null,
+      angleDeg: o.angleDeg || 0
+    };
+  });
+  const plannedTargetIds = new Set(rawTasks.map(tk => tk.object_id).filter(Boolean));
+  const resolved = [];
+  const globalLogs = [];
+  const evacuatedIds = new Set();
+  let curArm = { x: arm.x, y: arm.y };
+
+  for (const tk of rawTasks) {
+    if (tk.op === 'evacuate' || tk.op === 'relocate') {
+      const obj = simObjects.find(o => o.id === tk.object_id);
+      if (obj) {
+        evacuatedIds.add(obj.id);
+        const ts = findFreeTableSpot(obj, vPos, simObjects);
+        vPos[obj.id] = { x: ts.x, y: ts.y, layer: 0, stackedOnId: null, angleDeg: vPos[obj.id]?.angleDeg || 0 };
+        curArm = { x: ts.x, y: ts.y };
+      }
+      resolved.push(tk);
+      continue;
+    }
+
+    if (tk.op === 'pick_place') {
+      const obj = simObjects.find(o => o.id === tk.object_id);
+      const zone = ZONES.find(z => z.id === tk.dest_zone_id) || ZONES[0];
+      if (obj && zone) {
+        if (isInsideZone(zone, vPos[obj.id].x, vPos[obj.id].y, 16)) {
+          globalLogs.push(`[GLOBAL] 识别到 ${obj.label} 已在 ${zone.label} 内，跳过重复抓取`);
+          continue;
+        }
+        // 全局依赖判断：抓取路径被另一物体阻挡时，先移开该物体再抓取（不穿模硬抓）
+        const pathBlocker = findPathBlocker(curArm.x, curArm.y, obj, vPos, simObjects, plannedTargetIds);
+        if (pathBlocker) {
+          evacuatedIds.add(pathBlocker.id);
+          const ts = findFreeTableSpot(pathBlocker, vPos, simObjects);
+          vPos[pathBlocker.id] = { x: ts.x, y: ts.y, layer: 0, stackedOnId: null, angleDeg: vPos[pathBlocker.id]?.angleDeg || 0 };
+          resolved.push({ op: 'relocate', object_id: pathBlocker.id, reason: 'block' });
+          globalLogs.push(`[GLOBAL] 依赖判断：${pathBlocker.label} 阻挡抓取 ${obj.label} 的路径，先移开让路再抓取`);
+          curArm = { x: ts.x, y: ts.y };
+        }
+        const incomingToZone = rawTasks.filter(t => t.op === 'pick_place' && (t.dest_zone_id || ZONES[0].id) === zone.id).length;
+        // Globally check whether non-cube blockers (e.g. spheres) inside destination zone must be evacuated first
+        let guard = 0;
+        while (guard++ < 6) {
+          const destPt = findFreeZoneSpot(zone, obj, vPos, simObjects);
+          const nonCubeBlockers = simObjects.filter(o =>
+            o.id !== obj.id &&
+            !evacuatedIds.has(o.id) &&
+            !plannedTargetIds.has(o.id) &&
+            o.kind !== 'cube' &&
+            isInsideZone(zone, vPos[o.id].x, vPos[o.id].y)
+          );
+          if (nonCubeBlockers.length && (tk.clearNonCubes || !destPt || (obj.kind === 'cube' && incomingToZone >= 2))) {
+            const intr = nonCubeBlockers[0];
+            evacuatedIds.add(intr.id);
+            const tableSpot = findFreeTableSpot(intr, vPos, simObjects);
+            vPos[intr.id] = { x: tableSpot.x, y: tableSpot.y, layer: 0, stackedOnId: null, angleDeg: vPos[intr.id]?.angleDeg || 0 };
+            resolved.push({ op: 'evacuate', object_id: intr.id, from_zone_id: zone.id });
+            globalLogs.push(`[GLOBAL] 全局冲突消解：检测到 ${zone.label} 内存在 [${intr.label}]（不可叠加），先行移出至桌面空闲区再置入`);
+            continue;
+          }
+          if (!destPt) {
+            const incompatBlocker = simObjects.find(o =>
+              o.id !== obj.id &&
+              o.kind !== obj.kind &&
+              !evacuatedIds.has(o.id) &&
+              !plannedTargetIds.has(o.id) &&
+              isInsideZone(zone, vPos[o.id].x, vPos[o.id].y)
+            );
+            if (incompatBlocker) {
+              evacuatedIds.add(incompatBlocker.id);
+              const ts = findFreeTableSpot(incompatBlocker, vPos, simObjects);
+              vPos[incompatBlocker.id] = { x: ts.x, y: ts.y, layer: 0, stackedOnId: null, angleDeg: vPos[incompatBlocker.id]?.angleDeg || 0 };
+              resolved.push({ op: 'evacuate', object_id: incompatBlocker.id, from_zone_id: zone.id });
+              globalLogs.push(`[GLOBAL] 全局空间重排：${zone.label} 空间受阻，先行移出 [${incompatBlocker.label}]`);
+              continue;
+            }
+          }
+          break;
+        }
+        const spot = findFreeZoneSpot(zone, obj, vPos, simObjects);
+        if (spot) {
+          vPos[obj.id] = {
+            x: spot.x,
+            y: spot.y,
+            layer: spot.isStack ? spot.stackLayer : 0,
+            stackedOnId: spot.stackOnId || null,
+            angleDeg: spot.isStack ? spot.targetAngle : (vPos[obj.id]?.angleDeg || 0)
+          };
+          curArm = { x: spot.x, y: spot.y };
+        }
+      }
+      resolved.push(tk);
+      continue;
+    }
+
+    resolved.push(tk);
+  }
+  return { tasks: resolved, globalLogs };
+}
+
+// ---------------- Task-to-Action Compilation ----------------
+function appendMoveSteps(steps, curPos, tx, ty, finalLabel, allowAvoid = true, objGuard = null) {
+  // 忽略臂起点脚下（<28px）的物体：通常是刚抓/放/释放的物体，臂抬升后可自由离开，不应把臂困在自身脚下。
+  let guard = objGuard;
+  if (objGuard && objGuard.simPositions) {
+    const extra = new Set(objGuard.ignoreIds || []);
+    for (const o of objects) {
+      if (extra.has(o.id)) continue;
+      const p = objGuard.simPositions[o.id];
+      if (!p) continue;
+      if (Math.hypot(p.x - curPos.x, p.y - curPos.y) < 28) extra.add(o.id);
+    }
+    guard = { simPositions: objGuard.simPositions, ignoreIds: extra };
+  }
+  const pts = allowAvoid ? planDetourPath(curPos.x, curPos.y, tx, ty, guard) : [{ x: Math.round(tx), y: Math.round(ty), isDetour: false }];
+  if (!pts) {
+    // 目标不可达：插入不可达标记步骤，终止后续动作生成，避免穿模硬抓 + 谎报成功。
+    steps.push({
+      type: 'unreachable',
+      x: Math.round(tx),
+      y: Math.round(ty),
+      label: `[NAV] 目标不可达：${finalLabel}`,
+      code: `UNREACHABLE(${Math.round(tx)}, ${Math.round(ty)})`
+    });
+    // 用哨兵对象而非 null，避免调用方解引用 null 崩溃；unreachable 标志供调用方中断任务编译。
+    return { x: curPos.x, y: curPos.y, unreachable: true };
+  }
+  const hasDetour = pts.some(p => p.isDetour);
+  const resolvedFinalLabel = hasDetour ? finalLabel : finalLabel.replace(/^避障运输至/, '运输至');
+  pts.forEach((pt, idx) => {
+    steps.push({
+      type: 'move',
+      x: pt.x,
+      y: pt.y,
+      isDetour: pt.isDetour,
+      label: pt.isDetour ? `避障绕行路径点 ${idx + 1}` : resolvedFinalLabel,
+      code: pt.isDetour ? `DETOUR_WP(${pt.x}, ${pt.y})` : `MOVE_TO(${pt.x}, ${pt.y})`
+    });
+  });
+  return { x: Math.round(tx), y: Math.round(ty) };
+}
+
+function getObjHalfSize(o) {
+  if (o.kind === 'ball') {
+    const r = o.r || 22;
+    return { hw: r, hh: r };
+  }
+  return { hw: (o.w || 40) / 2, hh: (o.h || 40) / 2 };
+}
+
+function getObjRadius(o) {
+  if (o.kind === 'ball') return o.r || 22;
+  return Math.max(o.w || 40, o.h || 40) / 2;
+}
+
+function isSpotCollisionFree(cx, cy, obj, vPos, simObjects, gapX = 12, gapY = 24, targetLayer = 0) {
+  const s1 = getObjHalfSize(obj);
+  for (const other of simObjects) {
+    if (other.id === obj.id) continue;
+    const p = vPos[other.id];
+    if (!p) continue;
+    if ((p.layer || 0) !== targetLayer) continue;
+    const s2 = getObjHalfSize(other);
+    // Axis-aligned bounding check on the same vertical layer
+    if (Math.abs(cx - p.x) < s1.hw + s2.hw + gapX && Math.abs(cy - p.y) < s1.hh + s2.hh + gapY) {
+      return false;
+    }
+  }
+  if (pointBlocked(cx, cy, 18)) return false;
+  return true;
+}
+
+const MAX_STACK_LAYERS = 5;
+
+function findTopOfColumn(baseId, vPos, simObjects, excludeId = null) {
+  let cur = simObjects.find(o => o.id === baseId);
+  const visited = new Set();
+  while (cur && !visited.has(cur.id)) {
+    visited.add(cur.id);
+    const cp = vPos[cur.id];
+    const above = simObjects.find(o =>
+      o.id !== excludeId &&
+      o.id !== cur.id &&
+      (
+        vPos[o.id]?.stackedOnId === cur.id ||
+        ((vPos[o.id]?.layer || 0) === (cp?.layer || 0) + 1 && Math.hypot((vPos[o.id]?.x || 0) - (cp?.x || 0), (vPos[o.id]?.y || 0) - (cp?.y || 0)) < 16)
+      )
+    );
+    if (!above) break;
+    cur = above;
+  }
+  return cur;
+}
+
+// Find an exposed flat cube column inside `zone` where a cube can stack (never on balls/bottles!)
+function findStackableCubeInZone(zone, obj, vPos, simObjects) {
+  if (obj.kind !== 'cube') return null;
+  const inZoneObjs = simObjects.filter(o => o.id !== obj.id && vPos[o.id] && isInsideZone(zone, vPos[o.id].x, vPos[o.id].y));
+  const uncovered = inZoneObjs.filter(o => {
+    const p = vPos[o.id];
+    const hasChild = inZoneObjs.some(c =>
+      c.id !== o.id && (
+        vPos[c.id].stackedOnId === o.id ||
+        ((vPos[c.id].layer || 0) > (p.layer || 0) && Math.hypot(vPos[c.id].x - p.x, vPos[c.id].y - p.y) < 16)
+      )
+    );
+    return !hasChild;
+  });
+  const candidates = uncovered
+    .filter(o => o.kind === 'cube' && (vPos[o.id].layer || 0) + 1 < MAX_STACK_LAYERS)
+    .sort((a, b) => (vPos[a.id].layer || 0) - (vPos[b.id].layer || 0));
+  if (!candidates.length) return null;
+  const base = candidates[0];
+  const bp = vPos[base.id];
+  return {
+    x: Math.round(bp.x),
+    y: Math.round(bp.y),
+    isStack: true,
+    stackOnId: base.id,
+    stackOnLabel: base.label,
+    stackLayer: (bp.layer || 0) + 1,
+    targetAngle: bp.angleDeg ?? base.angleDeg ?? 0
+  };
+}
+
+// Find a collision-free ground slot inside `zone` first; if ground is full of cubes and `obj` is a cube, stack vertically with angle alignment
+function findFreeZoneSpot(zone, obj, vPos, simObjects) {
+  const xMin = zone.x + 28, xMax = zone.x + zone.w - 28;
+  const yMin = zone.y + 52, yMax = zone.y + zone.h - 28;
+
+  const tiers = [
+    { cols: 2, rows: 2, gx: 10, gy: 18 },
+    { cols: 3, rows: 2, gx: 8, gy: 14 }
+  ];
+  for (const t of tiers) {
+    for (let r = 0; r < t.rows; r++) {
+      for (let c = 0; c < t.cols; c++) {
+        const x = Math.round(xMin + (c / (t.cols - 1)) * (xMax - xMin));
+        const y = Math.round(yMin + (r / (t.rows - 1)) * (yMax - yMin));
+        if (isSpotCollisionFree(x, y, obj, vPos, simObjects, t.gx, t.gy, 0)) {
+          return { x, y, isStack: false, stackLayer: 0 };
+        }
+      }
+    }
+  }
+  // Dense ground fallback scan (layer 0)
+  for (let y = yMin; y <= yMax; y += 8) {
+    for (let x = xMin; x <= xMax; x += 8) {
+      const rx = Math.round(x), ry = Math.round(y);
+      if (isSpotCollisionFree(rx, ry, obj, vPos, simObjects, 8, 12, 0)) {
+        return { x: rx, y: ry, isStack: false, stackLayer: 0 };
+      }
+    }
+  }
+  // Ground is full: cubes can calibrate yaw angle and stack onto flat cubes (spheres/bottles cannot!)
+  if (obj.kind === 'cube') {
+    return findStackableCubeInZone(zone, obj, vPos, simObjects);
+  }
+  return null;
+}
+
+function isInsideZone(zone, x, y, margin = 0) {
+  return x >= zone.x + margin && x <= zone.x + zone.w - margin && y >= zone.y + margin && y <= zone.y + zone.h - margin;
+}
+
+// Find a collision-free, obstacle-free spot on the main left/middle table outside all drop zones
+function findFreeTableSpot(obj, vPos, simObjects) {
+  const candidates = [];
+  for (let x = 220; x <= 410; x += 18) {
+    for (let y = 90; y <= 360; y += 18) {
+      candidates.push({ x, y });
+    }
+  }
+  for (let x = 165; x <= 430; x += 12) {
+    for (let y = 70; y <= 380; y += 12) {
+      candidates.push({ x, y });
+    }
+  }
+  for (const pt of candidates) {
+    if (ZONES.some(z => isInsideZone(z, pt.x, pt.y))) continue;
+    if (isSpotCollisionFree(pt.x, pt.y, obj, vPos, simObjects, 14, 28)) return pt;
+  }
+  return { x: 185, y: 220 };
+}
+
+function clampToZone(zone, x, y) {
+  return {
+    x: Math.max(zone.x + 28, Math.min(zone.x + zone.w - 28, Math.round(x))),
+    y: Math.max(zone.y + 66, Math.min(zone.y + zone.h - 32, Math.round(y)))
+  };
+}
+
+function compileTasksToSteps(tasks, simObjects) {
+  // Simulate virtual positions (including stack layer & yaw angle) as multi-step tasks chain!
+  const vPos = {};
+  simObjects.forEach(o => {
+    vPos[o.id] = {
+      x: o.x,
+      y: o.y,
+      layer: o.layer || 0,
+      stackedOnId: o.stackedOnId || null,
+      angleDeg: o.angleDeg || 0
+    };
+  });
+  let curArm = { x: arm.x, y: arm.y };
+  const steps = [];
+  const warnings = [];
+  const infoNotes = [];
+  const noise = document.getElementById('chk-noise').checked;
+  const useGlobalNN = (document.getElementById('exec-mode')?.value === 'nn') && policy2dReady;
+
+  for (const tk of tasks) {
+    if (tk.op === 'reset') return { reset: true };
+
+    if (tk.op === 'evacuate' || tk.op === 'relocate') {
+      const isRelocate = tk.op === 'relocate';
+      const obj = simObjects.find(o => o.id === tk.object_id);
+      if (!obj) continue;
+      const op = vPos[obj.id];
+      // relocate = 无条件移离原位给后续目标让路（即使物体在桌面）；evacuate 仅在区域内才移出，避免重复搬运。
+      if (!isRelocate && !ZONES.some(z => isInsideZone(z, op.x, op.y))) {
+        infoNotes.push(`[SYS] ${obj.label} 已位于桌面空闲区（区域外），跳过重复移出`);
+        continue;
+      }
+      const spot = findFreeTableSpot(obj, vPos, simObjects);
+      const verb = isRelocate ? '移开让路' : '移出';
+      if (useGlobalNN) {
+        steps.push({
+          type: 'nn_global_task',
+          objId: obj.id,
+          objLabel: obj.label,
+          destZoneId: 'table',
+          destLabel: '桌面空闲区',
+          destX: spot.x,
+          destY: spot.y,
+          isStack: false,
+          label: `GlobalVLA 全局闭环${verb} ${obj.label} → 桌面空闲区 (${spot.x},${spot.y})`,
+          code: `GLOBAL_VLA(tgt=${obj.id}, dest=table@${spot.x},${spot.y})`
+        });
+        curArm = { x: arm.homeX, y: arm.homeY };
+        vPos[obj.id] = { x: spot.x, y: spot.y, layer: 0, stackedOnId: null, angleDeg: op.angleDeg || 0 };
+        continue;
+      }
+      const guard = { simPositions: vPos, ignoreIds: new Set([obj.id]) };
+      curArm = appendMoveSteps(steps, curArm, op.x, op.y, `移动至待${verb}物体 ${obj.label} 上方`, true, guard);
+      if (curArm.unreachable) continue;
+      steps.push({ type: 'open', label: `张开夹爪准备${verb}`, code: 'GRIPPER_OPEN()' });
+      steps.push({ type: 'descend', z: 0.02, label: `下降对准 ${obj.label}`, code: 'DESCEND(z=0.02m)' });
+      steps.push({ type: 'grasp', objId: obj.id, label: '闭合夹爪', code: 'GRIPPER_CLOSE(01)' });
+      steps.push({ type: 'lift', z: 0.14, label: `抬起并${verb} ${obj.label}`, code: 'LIFT(0.12m)' });
+      curArm = appendMoveSteps(steps, curArm, spot.x, spot.y, `将 ${obj.label} ${verb}至桌面空闲区`, true, guard);
+      if (curArm.unreachable) continue;
+      steps.push({ type: 'descend', z: 0.03, label: '下降放置到空闲区', code: `DESCEND_PLACE(${spot.x}, ${spot.y})` });
+      steps.push({ type: 'release', objId: obj.id, objLabel: obj.label, destLabel: '桌面空闲区', stackLayer: 0, stackOnId: null, label: `${verb}释放 ${obj.label}`, code: 'GRIPPER_RELEASE()' });
+      vPos[obj.id] = { x: spot.x, y: spot.y, layer: 0, stackedOnId: null, angleDeg: op.angleDeg || 0 };
+      continue;
+    }
+
+    if (tk.op === 'pick_place') {
+      const obj = simObjects.find(o => o.id === tk.object_id);
+      if (!obj) continue;
+      const op = vPos[obj.id];
+      const zone = ZONES.find(z => z.id === tk.dest_zone_id) || ZONES[0];
+      if (isInsideZone(zone, op.x, op.y, 16)) {
+        infoNotes.push(`[GLOBAL] 识别到 ${obj.label} 已在 ${zone.label} 内，跳过重复抓取`);
+        continue;
+      }
+      let destPt = null;
+      if (tk.dest_x != null && tk.dest_y != null) {
+        const clamped = clampToZone(zone, tk.dest_x, tk.dest_y);
+        if (isSpotCollisionFree(clamped.x, clamped.y, obj, vPos, simObjects, 6, 12, 0)) {
+          destPt = { ...clamped, isStack: false, stackLayer: 0 };
+        }
+      }
+      if (!destPt) {
+        destPt = findFreeZoneSpot(zone, obj, vPos, simObjects);
+      }
+      if (!destPt) {
+        const blockers = simObjects
+          .filter(o => o.id !== obj.id && vPos[o.id].x >= zone.x && vPos[o.id].x <= zone.x + zone.w && vPos[o.id].y >= zone.y && vPos[o.id].y <= zone.y + zone.h)
+          .map(o => o.label);
+        const nonFlatReason = obj.kind !== 'cube'
+          ? `地面已满且${obj.label}不可叠放`
+          : `已被非平面物体 [${[...new Set(blockers)].join('、')}] 占用且无可叠放方块底座`;
+        warnings.push(`[PHYS] 物理约束拦截：${zone.label} ${nonFlatReason}！`);
+        continue;
+      }
+      const tx = destPt.x, ty = destPt.y;
+      const destLabel = destPt.isStack
+        ? `${tk.dest_label || zone.label} L${destPt.stackLayer + 1} (${destPt.stackOnLabel}上方)`
+        : (tk.dest_label || zone.label);
+
+      if (useGlobalNN) {
+        steps.push({
+          type: 'nn_global_task',
+          objId: obj.id,
+          objLabel: obj.label,
+          destZoneId: zone.id,
+          destLabel,
+          destX: tx,
+          destY: ty,
+          isStack: !!destPt.isStack,
+          stackOnId: destPt.stackOnId || null,
+          stackOnLabel: destPt.stackOnLabel || '',
+          stackLayer: destPt.stackLayer || 0,
+          targetAngle: destPt.isStack ? destPt.targetAngle : (op.angleDeg || 0),
+          label: destPt.isStack
+            ? `GlobalVLA 校准叠放 ${obj.label} → L${destPt.stackLayer + 1} (${destPt.stackOnLabel})`
+            : `GlobalVLA 全局闭环搬运 ${obj.label} → ${destLabel} (${tx},${ty})`,
+          code: destPt.isStack
+            ? `GLOBAL_VLA_STACK(tgt=${obj.id}, on=${destPt.stackOnId}, yaw→${Math.round(destPt.targetAngle)}°)`
+            : `GLOBAL_VLA(tgt=${obj.id}, dest=${zone.id}@${tx},${ty})`
+        });
+        curArm = { x: arm.homeX, y: arm.homeY };
+        vPos[obj.id] = {
+          x: tx,
+          y: ty,
+          layer: destPt.isStack ? destPt.stackLayer : 0,
+          stackedOnId: destPt.stackOnId || null,
+          angleDeg: destPt.isStack ? destPt.targetAngle : (op.angleDeg || 0)
+        };
+        continue;
+      }
+
+      const guard = { simPositions: vPos, ignoreIds: new Set([obj.id]) };
+      const dx = noise ? Math.round((Math.random() - 0.5) * 24) : 0;
+      const dy = noise ? Math.round((Math.random() - 0.5) * 24) : 0;
+      curArm = appendMoveSteps(steps, curArm, op.x + dx, op.y + dy, `移动至 ${obj.label} 上方`, true, guard);
+      if (curArm.unreachable) continue;
+      steps.push({ type: 'open', label: '张开夹爪准备抓取', code: 'GRIPPER_OPEN()' });
+      steps.push({ type: 'descend', z: 0.02, label: `下降对准 ${obj.label}`, code: 'DESCEND(z=0.02m)' });
+      steps.push({ type: 'grasp', objId: obj.id, label: '闭合夹爪', code: 'GRIPPER_CLOSE(01)' });
+      if (noise && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        steps.push({ type: 'realign', objId: obj.id, label: '视觉闭环纠偏', code: `REALIGN(${Math.round(op.x)}, ${Math.round(op.y)})` });
+      }
+      steps.push({ type: 'lift', z: 0.14 + (destPt.stackLayer || 0) * 0.04, label: '抬升物体', code: 'LIFT(0.12m)' });
+      curArm = appendMoveSteps(steps, curArm, tx, ty, `避障运输至 ${destLabel}`, true, guard);
+      if (curArm.unreachable) continue;
+      if (destPt.isStack) {
+        const delta = Math.round(normalizeAngleDelta(op.angleDeg || 0, destPt.targetAngle || 0));
+        steps.push({
+          type: 'calibrate',
+          objId: obj.id,
+          baseLabel: destPt.stackOnLabel,
+          targetAngle: destPt.targetAngle || 0,
+          deltaDeg: delta,
+          label: `角度校准对齐 ${destPt.stackOnLabel} (Δθ=${delta >= 0 ? '+' : ''}${delta}°)`,
+          code: `CALIBRATE_YAW(${Math.round(destPt.targetAngle || 0)}°)`
+        });
+      }
+      steps.push({ type: 'descend', z: 0.03 + (destPt.stackLayer || 0) * 0.04, label: destPt.isStack ? `精准下降叠放 L${destPt.stackLayer + 1}` : '下降放置', code: `DESCEND_PLACE(${tx}, ${ty})` });
+      steps.push({
+        type: 'release',
+        objId: obj.id,
+        objLabel: obj.label,
+        destLabel,
+        stackLayer: destPt.isStack ? destPt.stackLayer : 0,
+        stackOnId: destPt.stackOnId || null,
+        targetAngle: destPt.isStack ? destPt.targetAngle : (op.angleDeg || 0),
+        label: destPt.isStack ? `释放完成 L${destPt.stackLayer + 1} 叠加` : '释放物体',
+        code: 'GRIPPER_RELEASE()'
+      });
+      vPos[obj.id] = {
+        x: tx,
+        y: ty,
+        layer: destPt.isStack ? destPt.stackLayer : 0,
+        stackedOnId: destPt.stackOnId || null,
+        angleDeg: destPt.isStack ? destPt.targetAngle : (op.angleDeg || 0)
+      };
+    } else if (tk.op === 'stack') {
+      const src = simObjects.find(o => o.id === tk.object_id);
+      const dstRaw = simObjects.find(o => o.id === tk.target_object_id);
+      if (!src || !dstRaw) continue;
+      if (src.kind !== 'cube') {
+        warnings.push(`[PHYS] 物理约束拦截：${src.label} 为非平面物体，无法稳定叠加！`);
+        continue;
+      }
+      const dstTop = findTopOfColumn(dstRaw.id, vPos, simObjects, src.id) || dstRaw;
+      if (dstTop.kind !== 'cube') {
+        warnings.push(`[PHYS] 物理约束拦截：${dstTop.label} 为非平面物体，无法在其上方稳定堆叠 ${src.label}！`);
+        continue;
+      }
+      const guard = { simPositions: vPos, ignoreIds: new Set([src.id, dstTop.id]) };
+      const sp = vPos[src.id], dp = vPos[dstTop.id];
+      const nextLayer = (dp.layer || 0) + 1;
+      const targetAngle = dp.angleDeg ?? dstTop.angleDeg ?? 0;
+      const delta = Math.round(normalizeAngleDelta(sp.angleDeg || 0, targetAngle));
+      curArm = appendMoveSteps(steps, curArm, sp.x, sp.y, `移动至 ${src.label} 上方`, true, guard);
+      if (curArm.unreachable) continue;
+      steps.push({ type: 'open', label: '张开夹爪', code: 'GRIPPER_OPEN()' });
+      steps.push({ type: 'descend', z: 0.02, label: `下降抓取 ${src.label}`, code: 'DESCEND(z=0.02m)' });
+      steps.push({ type: 'grasp', objId: src.id, label: '闭合夹爪', code: 'GRIPPER_CLOSE(01)' });
+      steps.push({ type: 'lift', z: 0.14 + nextLayer * 0.04, label: '抬升物体', code: 'LIFT(0.12m)' });
+      curArm = appendMoveSteps(steps, curArm, dp.x, dp.y, `移至 ${dstTop.label} 正上方`, true, guard);
+      if (curArm.unreachable) continue;
+      steps.push({
+        type: 'calibrate',
+        objId: src.id,
+        baseLabel: dstTop.label,
+        targetAngle,
+        deltaDeg: delta,
+        label: `角度校准对齐 ${dstTop.label} (Δθ=${delta >= 0 ? '+' : ''}${delta}°)`,
+        code: `CALIBRATE_YAW(${Math.round(targetAngle)}°)`
+      });
+      steps.push({ type: 'descend', z: 0.05 + nextLayer * 0.04, label: `精准下降堆叠 L${nextLayer + 1}`, code: `STACK_ON(${dstTop.label})` });
+      steps.push({
+        type: 'release',
+        objId: src.id,
+        objLabel: src.label,
+        destLabel: `${dstTop.label}上方(L${nextLayer + 1})`,
+        stackLayer: nextLayer,
+        stackOnId: dstTop.id,
+        targetAngle,
+        label: '释放完成堆叠',
+        code: 'GRIPPER_RELEASE()'
+      });
+      vPos[src.id] = { x: dp.x, y: dp.y, layer: nextLayer, stackedOnId: dstTop.id, angleDeg: targetAngle };
+    } else if (tk.op === 'push') {
+      const obj = simObjects.find(o => o.id === tk.object_id);
+      if (!obj) continue;
+      const op = vPos[obj.id];
+      const dx = tk.dx ?? 120, dy = tk.dy ?? 0;
+      const rawTx = Math.max(80, Math.min(700, Math.round(op.x + dx)));
+      const rawTy = Math.max(55, Math.min(385, Math.round(op.y + dy)));
+
+      // Collision-checked push raycast against obstacles, zones, and other objects
+      const totalD = Math.hypot(rawTx - op.x, rawTy - op.y);
+      const raySteps = Math.max(1, Math.ceil(totalD / 4));
+      let safeX = op.x, safeY = op.y, hitReason = '';
+      const rad = getObjRadius(obj);
+      for (let s = 1; s <= raySteps; s++) {
+        const cx = op.x + ((rawTx - op.x) * s) / raySteps;
+        const cy = op.y + ((rawTy - op.y) * s) / raySteps;
+        if (pointBlocked(cx, cy, rad + 6)) { hitReason = '障碍物'; break; }
+        if (ZONES.some(z => cx + rad > z.x && cx - rad < z.x + z.w && cy + rad > z.y && cy - rad < z.y + z.h)) {
+          hitReason = '收纳区/托盘边界'; break;
+        }
+        if (!isSpotCollisionFree(cx, cy, obj, vPos, simObjects, 4, 4)) {
+          hitReason = '前方物体'; break;
+        }
+        safeX = Math.round(cx); safeY = Math.round(cy);
+      }
+      const movedDist = Math.hypot(safeX - op.x, safeY - op.y);
+      if (movedDist < 14) {
+        warnings.push(`[PHYS] 物理约束拦截：${obj.label} ${tk.dir_label || ''}前方被${hitReason || '边界'}阻挡，无法继续推动！`);
+        continue;
+      }
+      if (hitReason) {
+        warnings.push(`[PHYS] 推动路径遇${hitReason}，已安全截停于 (${safeX}, ${safeY})`);
+      }
+      const tx = safeX, ty = safeY;
+      const pushDirX = Math.sign(tx - op.x), pushDirY = Math.sign(ty - op.y);
+      const guard = { simPositions: vPos, ignoreIds: new Set([obj.id]) };
+      steps.push({ type: 'close', label: '闭合夹爪作为推杆', code: 'GRIPPER_CLOSE(PUSH)' });
+      curArm = appendMoveSteps(steps, curArm, op.x - pushDirX * 32, op.y - pushDirY * 32, `贴近 ${obj.label} 侧方`, true, guard);
+      if (curArm.unreachable) continue;
+      steps.push({ type: 'push', objId: obj.id, x: tx, y: ty, dirX: pushDirX, dirY: pushDirY, label: `推动 ${obj.label} ${tk.dir_label || ''}`, code: `PUSH_TO(${tx}, ${ty})` });
+      curArm = { x: tx - pushDirX * 26, y: ty - pushDirY * 26 };
+      vPos[obj.id] = { x: tx, y: ty };
+    } else if (tk.op === 'move_arm') {
+      curArm = appendMoveSteps(steps, curArm, tk.x, tk.y, tk.label || '移动机械臂', true, { simPositions: vPos, ignoreIds: new Set() });
+    }
+  }
+
+  const allNeuralGlobal = steps.length > 0 && steps.every(s => s.type === 'nn_global_task');
+  if (steps.length && !allNeuralGlobal) {
+    // 退回待机位时，忽略紧邻机械臂（刚释放/叠放）的物体，避免把臂自身误判为「被困在刚放置的物体内」。
+    const retreatIgnore = new Set(
+      objects
+        .filter(o => {
+          const p = vPos[o.id] || o;
+          return Math.hypot(p.x - curArm.x, p.y - curArm.y) < 28;
+        })
+        .map(o => o.id)
+    );
+    appendMoveSteps(steps, curArm, arm.homeX, arm.homeY, '退回待机位', true, { simPositions: vPos, ignoreIds: retreatIgnore });
+  }
+  return { steps, warnings, infoNotes };
+}
+
+// ---------------- Local Multi-Step Chinese Parser (Fallback) ----------------
+function findZoneMatch(clause) {
+  const pairs = [];
+  for (const z of ZONES) {
+    for (const a of [z.label, ...(z.aliases || [])]) {
+      pairs.push({ zone: z, alias: a });
+    }
+  }
+  pairs.sort((x, y) => y.alias.length - x.alias.length);
+  for (const p of pairs) {
+    if (clause.includes(p.alias)) return p;
+  }
+  if (/蓝[^\u4e00-\u9fa5]{0,2}(?:托盘|盘子|盘|区)/.test(clause)) return { zone: ZONES[0], alias: '' };
+  if (/黄[^\u4e00-\u9fa5]{0,2}(?:收纳|托盘|盘子|盘|盒|区)/.test(clause)) return { zone: ZONES[1], alias: '' };
+  return null;
+}
+
+function findZoneInClause(clause) {
+  const m = findZoneMatch(clause);
+  return m ? m.zone : null;
+}
+
+function findObjectsInClause(clause) {
+  const zm = findZoneMatch(clause);
+  let objClause = clause;
+  if (zm && zm.alias) {
+    objClause = objClause.split(zm.alias).join(' ');
+  }
+  const cleanClause = objClause.replace(/(?:那个|这个|右边|左边|上面|下面|里面|里|的)/g, '');
+  const hits = [];
+  const seen = new Set();
+
+  // 1. Longest-alias contains match (skip single-char generic '球' on first pass)
+  const candAliases = [];
+  for (const o of objects) {
+    for (const a of [o.label, ...(o.aliases || [])]) {
+      candAliases.push({ obj: o, alias: a });
+    }
+  }
+  candAliases.sort((x, y) => y.alias.length - x.alias.length);
+  for (const { obj, alias } of candAliases) {
+    if (alias.length <= 1 || seen.has(obj.id)) continue;
+    if (objClause.includes(alias) || cleanClause.includes(alias)) {
+      hits.push(obj);
+      seen.add(obj.id);
+    }
+  }
+  if (hits.length) return hits;
+
+  // 2. Color + shape fuzzy regex fallback (handles e.g. "红色的小方块" / "蓝色的块")
+  const rules = [
+    { re: /红.*?(?:方块|正方体|方|块)/, match: o => o.kind === 'cube' && o.color === '红' },
+    { re: /蓝.*?(?:方块|正方体|方|块)/, match: o => o.kind === 'cube' && o.color === '蓝' },
+    { re: /紫.*?(?:方块|正方体|方|块)/, match: o => o.kind === 'cube' && o.color === '紫' },
+    { re: /绿.*?(?:球|圆)/, match: o => o.kind === 'ball' && o.color === '绿' },
+    { re: /(?:橙|橘).*?(?:球|圆)/, match: o => o.kind === 'ball' && o.color === '橙' },
+    { re: /黄.*?瓶/, match: o => o.kind === 'bottle' && o.color === '黄' },
+    { re: /青.*?瓶/, match: o => o.kind === 'bottle' && o.color === '青' }
+  ];
+  for (const r of rules) {
+    if (r.re.test(cleanClause) || r.re.test(objClause)) {
+      objects.filter(r.match).forEach(o => {
+        if (!seen.has(o.id)) { hits.push(o); seen.add(o.id); }
+      });
+    }
+  }
+  if (hits.length) return hits;
+
+  // 3. Generic single-char fallback ('球' / '瓶' / '方块')
+  for (const { obj, alias } of candAliases) {
+    if (seen.has(obj.id)) continue;
+    if (objClause.includes(alias) || cleanClause.includes(alias)) {
+      hits.push(obj);
+      seen.add(obj.id);
+    }
+  }
+  return hits;
+}
+
+function localMultiStepParse(promptText) {
+  const t = promptText.trim();
+  if (t.includes('重置')) return { slots: { intent: '重置 Reset', target: '场景', destination: '初始位置' }, tasks: [{ op: 'reset' }] };
+
+  if (t.includes('绕开') || t.includes('避障')) {
+    document.getElementById('chk-obs').checked = true;
+    draw();
+  }
+
+  // Split compound clauses by delimiters
+  const clauses = t.split(/(?:然后|接着|之后|最后|并且|而且|再|，|,|；|;)/).map(s => s.trim()).filter(Boolean);
+  const tasks = [];
+  const targetsDesc = [];
+  const destsDesc = [];
+  const intents = new Set();
+
+  let alreadyOutsideMsgs = [];
+  for (const rawClause of clauses) {
+    const c = rawClause.replace(/^(?:先|请|帮我|把|将)/, '');
+    if ((c.includes('所有方块') || c.includes('全部分类')) && c.includes('收纳')) {
+      const cubes = objects.filter(o => o.kind === 'cube');
+      const zone = findZoneInClause(c) || ZONES[1];
+      const alreadyInCubes = cubes.filter(cb => isInsideZone(zone, cb.x, cb.y, 16));
+      const outsideCubes = cubes.filter(cb => !isInsideZone(zone, cb.x, cb.y, 16));
+      const intruders = objects.filter(o => o.kind !== 'cube' && isInsideZone(zone, o.x, o.y));
+      if (alreadyInCubes.length) {
+        alreadyOutsideMsgs.push(`[GLOBAL] 识别到 ${zone.label} 内已有 ${alreadyInCubes.length} 个方块 (${alreadyInCubes.map(x => x.label).join('、')})，跳过重复操作`);
+      }
+      if (!outsideCubes.length && intruders.length) {
+        intruders.forEach(intr => {
+          tasks.push({ op: 'evacuate', object_id: intr.id, from_zone_id: zone.id });
+          targetsDesc.push(intr.label);
+        });
+        intents.add('先移出非方块');
+        destsDesc.push('桌面空闲区');
+      } else {
+        outsideCubes.forEach(cb => {
+          tasks.push({
+            op: 'pick_place', object_id: cb.id, dest_zone_id: zone.id, dest_label: zone.label, clearNonCubes: true
+          });
+        });
+        if (outsideCubes.length) {
+          intents.add('批量分类');
+          targetsDesc.push(`待入区方块(${outsideCubes.length})`);
+          destsDesc.push(zone.label);
+        }
+      }
+      continue;
+    }
+
+    if (c.includes('清空')) {
+      const zone = findZoneInClause(c);
+      const targets = zone ? objects.filter(o => isInsideZone(zone, o.x, o.y)) : objects.filter(o => ZONES.some(z => isInsideZone(z, o.x, o.y)));
+      targets.forEach(o => {
+        tasks.push({ op: 'evacuate', object_id: o.id });
+        targetsDesc.push(o.label);
+      });
+      if (targets.length) {
+        intents.add('清空移出');
+        destsDesc.push('桌面空闲区');
+      }
+      continue;
+    }
+
+    if (c.includes('移出') || c.includes('拿出')) {
+      const zone = findZoneInClause(c);
+      let objs = findObjectsInClause(c);
+      if (!objs.length && c.includes('球')) {
+        objs = objects.filter(o => o.kind === 'ball' && (!zone || isInsideZone(zone, o.x, o.y)));
+      }
+      if (!objs.length && zone) {
+        objs = objects.filter(o => isInsideZone(zone, o.x, o.y));
+      }
+      let movedAny = 0;
+      objs.forEach(o => {
+        const inZone = zone ? isInsideZone(zone, o.x, o.y) : ZONES.some(z => isInsideZone(z, o.x, o.y));
+        if (!inZone) {
+          alreadyOutsideMsgs.push(`[SYS] ${o.label} 已位于桌面空闲区（区域外），无需重复移出`);
+          return;
+        }
+        tasks.push({ op: 'evacuate', object_id: o.id });
+        targetsDesc.push(o.label);
+        movedAny++;
+      });
+      if (movedAny > 0) {
+        intents.add('移出');
+        destsDesc.push('桌面空闲区');
+      }
+      continue;
+    }
+
+    // 「移开 / 挪开 / 腾挪 / 让路」：无条件把指定物体移离原位（给后续目标让路），
+    // 不要求它在区域内、也不落入 pick_place 误抓进默认托盘。
+    if (c.includes('移开') || c.includes('挪开') || c.includes('挪走') || c.includes('移走') ||
+        c.includes('腾挪') || c.includes('腾出') || c.includes('让路') || c.includes('让开')) {
+      const objs = findObjectsInClause(c);
+      let movedAny = 0;
+      objs.forEach(o => {
+        tasks.push({ op: 'relocate', object_id: o.id });
+        targetsDesc.push(o.label);
+        movedAny++;
+      });
+      if (movedAny > 0) {
+        intents.add('移开让路');
+        destsDesc.push('桌面空闲区');
+      }
+      continue;
+    }
+
+    if (c.includes('堆叠') || c.includes('叠')) {
+      const parts = c.split(/到|在/);
+      const src = findObjectsInClause(parts[0] || c)[0] || objects.find(o => o.id === 'red-cube');
+      const dst = findObjectsInClause(parts[1] || '')[0] || objects.find(o => o.id !== src?.id && o.kind === 'cube');
+      if (src && dst) {
+        tasks.push({ op: 'stack', object_id: src.id, target_object_id: dst.id });
+        intents.add('堆叠');
+        targetsDesc.push(src.label);
+        destsDesc.push(dst.label);
+      }
+      continue;
+    }
+
+    if (c.includes('推')) {
+      const obj = findObjectsInClause(c)[0];
+      if (obj) {
+        let dx = 130, dy = 0, dirLabel = '向右';
+        if (c.includes('左')) { dx = -120; dirLabel = '向左'; }
+        else if (c.includes('上')) { dx = 0; dy = -90; dirLabel = '向上'; }
+        else if (c.includes('下')) { dx = 0; dy = 90; dirLabel = '向下'; }
+        tasks.push({ op: 'push', object_id: obj.id, dx, dy, dir_label: dirLabel });
+        intents.add('推动');
+        targetsDesc.push(obj.label);
+        destsDesc.push(dirLabel);
+      }
+      continue;
+    }
+
+    const objs = findObjectsInClause(c);
+    const zone = findZoneInClause(c);
+    if (objs.length && (zone || /(?:放|抓|移|挪|拿|送|归位)/.test(c))) {
+      const dest = zone || ZONES[0];
+      objs.forEach(o => {
+        tasks.push({
+          op: 'pick_place', object_id: o.id, dest_zone_id: dest.id, dest_label: dest.label
+        });
+        targetsDesc.push(o.label);
+      });
+      intents.add('取放');
+      destsDesc.push(dest.label);
+    }
+  }
+
+  if (!tasks.length && alreadyOutsideMsgs.length) {
+    return {
+      slots: { intent: '无需移动', target: '—', destination: '桌面空闲区' },
+      tasks: [],
+      infoNotes: alreadyOutsideMsgs
+    };
+  }
+  if (!tasks.length) {
+    return { error: '未能识别有效物体或目标，请检查指令或开启真实 LLM 解析' };
+  }
+  return {
+    slots: {
+      intent: tasks.length > 1 ? `多步编排 (${Array.from(intents).join('+')})` : `${Array.from(intents)[0] || '取放'}`,
+      target: [...new Set(targetsDesc)].join(' → '),
+      destination: [...new Set(destsDesc)].join(' → ')
+    },
+    tasks,
+    infoNotes: alreadyOutsideMsgs
+  };
+}
+
+// ---------------- Execution Engine ----------------
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function animateArmTo(tx, ty, durationMs = 420, pushSpec = null, expectedRun = runSeq) {
+  const sx = arm.x, sy = arm.y;
+  const frames = Math.max(10, Math.round(durationMs / 16));
+  for (let f = 1; f <= frames; f++) {
+    if (expectedRun !== runSeq) return false;
+    const t = f / frames;
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    arm.x = sx + (tx - sx) * ease;
+    arm.y = sy + (ty - sy) * ease;
+    if (arm.holdingId) {
+      const ho = objects.find(o => o.id === arm.holdingId);
+      if (ho) { ho.x = arm.x; ho.y = arm.y; }
+    }
+    if (pushSpec && pushSpec.obj) {
+      pushSpec.obj.x = arm.x + (pushSpec.dirX ?? 1) * 26;
+      pushSpec.obj.y = arm.y + (pushSpec.dirY ?? 0) * 26;
+    }
+    arm.trail.push({ x: arm.x, y: arm.y });
+    if (arm.trail.length > 140) arm.trail.shift();
+    recordedWaypoints.push({ t: Number(simTime.toFixed(2)), x: Math.round(arm.x), y: Math.round(arm.y), z: arm.z, open: arm.open });
+    draw();
+    await sleep(16);
+    if (expectedRun !== runSeq) return false;
+  }
+  return true;
+}
+
+function resolveRuntimeDest(tgt, destZoneId, hintX, hintY, stackHint = null) {
+  const livePos = {};
+  objects.forEach(o => {
+    livePos[o.id] = {
+      x: o.x,
+      y: o.y,
+      layer: o.layer || 0,
+      stackedOnId: o.stackedOnId || null,
+      angleDeg: o.angleDeg || 0
+    };
+  });
+  if (destZoneId && destZoneId !== 'table') {
+    const zone = ZONES.find(z => z.id === destZoneId);
+    if (!zone) return null;
+    if (stackHint && stackHint.isStack && tgt.kind === 'cube') {
+      const base = stackHint.stackOnId ? objects.find(o => o.id === stackHint.stackOnId) : null;
+      if (base && base.kind === 'cube' && isInsideZone(zone, base.x, base.y)) {
+        const top = findTopOfColumn(base.id, livePos, objects, tgt.id) || base;
+        if (top.kind === 'cube' && (top.layer || 0) + 1 < MAX_STACK_LAYERS) {
+          return {
+            x: Math.round(top.x),
+            y: Math.round(top.y),
+            isStack: true,
+            stackOnId: top.id,
+            stackOnLabel: top.label,
+            stackLayer: (top.layer || 0) + 1,
+            targetAngle: top.angleDeg || 0
+          };
+        }
+      }
+      return findFreeZoneSpot(zone, tgt, livePos, objects);
+    }
+    if (hintX != null && hintY != null && isInsideZone(zone, hintX, hintY, 18) &&
+        isSpotCollisionFree(hintX, hintY, tgt, livePos, objects, 6, 12, 0)) {
+      return { x: Math.round(hintX), y: Math.round(hintY), isStack: false, stackLayer: 0 };
+    }
+    return findFreeZoneSpot(zone, tgt, livePos, objects);
+  }
+  if (hintX != null && hintY != null && !ZONES.some(z => isInsideZone(z, hintX, hintY)) &&
+      isSpotCollisionFree(hintX, hintY, tgt, livePos, objects, 8, 12, 0)) {
+    return { x: Math.round(hintX), y: Math.round(hintY), isStack: false, stackLayer: 0 };
+  }
+  const tbl = findFreeTableSpot(tgt, livePos, objects);
+  return isSpotFreeLive(tbl.x, tbl.y, tgt, objects, 6, 10, 0) ? { ...tbl, isStack: false, stackLayer: 0 } : null;
+}
+
+async function animateAngleTo(obj, targetAngle, expectedRun) {
+  if (!obj) return false;
+  const startA = obj.angleDeg || 0;
+  const delta = normalizeAngleDelta(startA, targetAngle);
+  if (Math.abs(delta) < 0.5) {
+    obj.angleDeg = targetAngle;
+    return true;
+  }
+  const frames = 8;
+  for (let f = 1; f <= frames; f++) {
+    if (expectedRun !== runSeq) return false;
+    obj.angleDeg = startA + (delta * f) / frames;
+    draw();
+    await sleep(18);
+  }
+  obj.angleDeg = targetAngle;
+  draw();
+  return expectedRun === runSeq;
+}
+
+async function runGlobalNeuralTask(task, expectedRun) {
+  const targetObjId = task.objId;
+  const destZoneId = task.destZoneId;
+  const destLabel = task.destLabel;
+  const showObs = document.getElementById('chk-obs').checked;
+  let ticks = 0;
+  let totalLat = 0;
+  let lastDone = 0;
+  let graspedOnce = false;
+  let releasedAtGoal = false;
+  let warnedTrunc = false;
+  let lastPhase = '';
+  let bestPhaseDist = 1e9;
+  let stalledTicks = 0;
+
+  const isTargetInsideValidArea = (cx, cy) => {
+    const tz = ZONES.find(z => z.id === destZoneId);
+    if (tz) {
+      return cx >= tz.x + 20 && cx <= tz.x + tz.w - 20 && cy >= tz.y + 34 && cy <= tz.y + tz.h - 20;
+    }
+    return !ZONES.some(z => cx + 22 > z.x && cx - 22 < z.x + z.w && cy + 22 > z.y && cy - 22 < z.y + z.h);
+  };
+
+  const stepDetourTowards = (tx, ty, ignoreIds) => {
+    const wps = planDetourPath(arm.x, arm.y, tx, ty, { ignoreIds });
+    if (!wps || !wps.length) return null; // 不可达：A* 无路径
+    const wp = wps[0] || { x: tx, y: ty };
+    const vx = wp.x - arm.x, vy = wp.y - arm.y;
+    const d = Math.hypot(vx, vy);
+    if (d <= 16) return { x: wp.x, y: wp.y };
+    return { x: arm.x + (vx / d) * 16, y: arm.y + (vy / d) * 16 };
+  };
+
+  const settleAndReleaseSafe = async (tgt) => {
+    const safeSpot = resolveRuntimeDest(tgt, destZoneId, task.destX, task.destY, task.isStack ? task : null);
+    if (!safeSpot) {
+      addLog(`[PHYS] 物理约束拦截：${destLabel} 已满或无合法方块底座，拒绝强行叠放 ${tgt.label}！`, 'log-warn');
+      const fallback = findNearestSafeDropSpot(tgt, arm.homeX + 80, arm.homeY, objects);
+      if (fallback) {
+        const wps = planDetourPath(arm.x, arm.y, fallback.x, fallback.y, { ignoreIds: new Set([tgt.id]) });
+        if (!wps) {
+          addLog(`[NAV] 目标不可达：${tgt.label} 无法安全放置，拒绝穿模释放`, 'log-warn');
+          arm.holdingId = null; arm.open = 1.0; arm.z = 0.03; draw();
+          return false;
+        }
+        for (const wp of wps) {
+          if (expectedRun !== runSeq) return false;
+          await animateArmTo(wp.x, wp.y, 180, null, expectedRun);
+        }
+        tgt.x = fallback.x; tgt.y = fallback.y;
+      }
+      tgt.layer = 0; tgt.stackedOnId = null;
+      arm.holdingId = null; arm.open = 1.0; arm.z = 0.03; draw();
+      return false;
+    }
+    if (Math.hypot(safeSpot.x - arm.x, safeSpot.y - arm.y) > 8) {
+      const wps = planDetourPath(arm.x, arm.y, safeSpot.x, safeSpot.y, { ignoreIds: new Set([tgt.id]) });
+      if (!wps) {
+        addLog(`[NAV] 目标不可达：${tgt.label} 至 ${destLabel} 无避障路径，拒绝穿模释放`, 'log-warn');
+        arm.holdingId = null; arm.open = 1.0; arm.z = 0.03; draw();
+        return false;
+      }
+      for (const wp of wps) {
+        if (expectedRun !== runSeq) return false;
+        await animateArmTo(wp.x, wp.y, 160, null, expectedRun);
+      }
+    }
+    if (expectedRun !== runSeq) return false;
+    if (safeSpot.isStack) {
+      const fromDeg = Math.round(tgt.angleDeg || 0);
+      const toDeg = Math.round(safeSpot.targetAngle || 0);
+      const delta = Math.round(normalizeAngleDelta(tgt.angleDeg || 0, safeSpot.targetAngle || 0));
+      await animateAngleTo(tgt, safeSpot.targetAngle || 0, expectedRun);
+      if (expectedRun !== runSeq) return false;
+      addLog(`[CAL] 堆叠角度校准: ${tgt.label} (${fromDeg}° → ${toDeg}°, Δθ=${delta >= 0 ? '+' : ''}${delta}°)，对齐底座 ${safeSpot.stackOnLabel}`, 'log-info');
+    }
+    tgt.x = safeSpot.x;
+    tgt.y = safeSpot.y;
+    tgt.layer = safeSpot.isStack ? safeSpot.stackLayer : 0;
+    tgt.stackedOnId = safeSpot.isStack ? safeSpot.stackOnId : null;
+    arm.x = safeSpot.x;
+    arm.y = safeSpot.y;
+    arm.holdingId = null;
+    arm.open = 1.0;
+    arm.z = 0.03 + (tgt.layer || 0) * 0.04;
+    releasedAtGoal = true;
+    draw();
+    addLog(
+      safeSpot.isStack
+        ? `[NN] GlobalVLA 校准叠放 ${tgt.label} → L${tgt.layer + 1} (${safeSpot.x}, ${safeSpot.y})`
+        : `[NN] GlobalVLA 无碰撞精准释放 ${tgt.label} → (${safeSpot.x}, ${safeSpot.y})`,
+      'log-info'
+    );
+    return true;
+  };
+
+  const finishWithDetourAssist = async (tgt, reasonLabel) => {
+    if (!tgt || expectedRun !== runSeq) return;
+    if (!graspedOnce && !arm.holdingId) {
+      const pickWps = planDetourPath(arm.x, arm.y, tgt.x, tgt.y, { ignoreIds: new Set([tgt.id]) });
+      if (!pickWps) {
+        addLog(`[NAV] 目标不可达：${tgt.label} 被障碍围死，GlobalVLA 拒绝穿模硬抓`, 'log-warn');
+        arm.nnLookahead = [];
+        draw();
+        return;
+      }
+      for (const wp of pickWps) {
+        if (expectedRun !== runSeq) return;
+        await animateArmTo(wp.x, wp.y, 170, null, expectedRun);
+      }
+      if (expectedRun !== runSeq) return;
+      arm.holdingId = tgt.id;
+      arm.open = 0.25;
+      arm.z = 0.14;
+      graspedOnce = true;
+      draw();
+      addLog(`[NN] ${reasonLabel} 抓取 ${tgt.label}`, 'log-info');
+    }
+    if (arm.holdingId === tgt.id) {
+      const ok = await settleAndReleaseSafe(tgt);
+      if (!ok || expectedRun !== runSeq) return;
+    }
+    const homeWps = planDetourPath(arm.x, arm.y, arm.homeX, arm.homeY, { ignoreIds: new Set([tgt.id]) });
+    if (!homeWps) {
+      addLog(`[NAV] 目标不可达：退回待机位无避障路径`, 'log-warn');
+      arm.nnLookahead = [];
+      draw();
+      return;
+    }
+    for (const wp of homeWps) {
+      if (expectedRun !== runSeq) return;
+      await animateArmTo(wp.x, wp.y, 150, null, expectedRun);
+    }
+    if (expectedRun === runSeq) {
+      arm.nnLookahead = [];
+      draw();
+      addLog(`[OK] GlobalVLA 全局闭环完成并退回待机位: ${tgt.label} → ${destLabel} (${ticks} 步, 平均 ${(totalLat / Math.max(1, ticks)).toFixed(2)}ms)`, 'log-ok');
+    }
+  };
+
+  while (expectedRun === runSeq && ticks < 180) {
+    const tgt = objects.find(o => o.id === targetObjId);
+    if (!tgt) break;
+    const activeObs = showObs ? obstacles.map(ob => ({ id: ob.id, x: ob.x, y: ob.y, w: ob.w, h: ob.h })) : [];
+    const zoneList = ZONES.map(z => ({ id: z.id, x: z.x, y: z.y, w: z.w, h: z.h }));
+    const objList = objects.map(o => ({
+      id: o.id,
+      x: o.x,
+      y: o.y,
+      kind: o.kind,
+      w: o.w || (o.r ? o.r * 2 : 40),
+      h: o.h || (o.r ? o.r * 2 : 40)
+    }));
+
+    ticks++;
+    recordBudgetStep(1);
+    try {
+      const r = await fetch('/api/policy2d/step', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          arm_x: arm.x,
+          arm_y: arm.y,
+          gripper_open: arm.open > 0.5 ? 1.0 : 0.0,
+          holding_id: arm.holdingId,
+          objects: objList,
+          zones: zoneList,
+          obstacles: activeObs,
+          target_obj_id: targetObjId,
+          dest_zone_id: destZoneId || 'table'
+        })
+      });
+      if (expectedRun !== runSeq) return;
+      const d = await r.json();
+      if (expectedRun !== runSeq) return;
+      if (!d.ok) throw new Error(d.error || 'GlobalVLA inference failed');
+      if (!warnedTrunc && d.truncated_objects > 0) {
+        warnedTrunc = true;
+        addLog(`[WARN] 实体数 ${d.input_objects} > ${d.max_objects}，策略输入被截断 ${d.truncated_objects} 个物体`, 'log-warn');
+      }
+      totalLat += (d.latency_ms || 0);
+      lastDone = Number(d.done ?? 0);
+
+      // Update chunk=4 emerald lookahead preview
+      let lx = arm.x, ly = arm.y;
+      arm.nnLookahead = (d.chunk || []).map(c => { lx += c.dx; ly += c.dy; return { x: lx, y: ly }; });
+
+      let nx = Math.max(20, Math.min(canvas.width - 20, arm.x + d.dx));
+      let ny = Math.max(20, Math.min(canvas.height - 20, arm.y + d.dy));
+
+      const phaseKey = releasedAtGoal ? 'home' : (arm.holdingId === tgt.id ? 'place' : 'pick');
+      const liveDest = (phaseKey === 'place') ? (resolveRuntimeDest(tgt, destZoneId, task.destX, task.destY, task.isStack ? task : null) || { x: task.destX || tgt.x, y: task.destY || tgt.y }) : null;
+      const goalTarget = phaseKey === 'home' ? { x: arm.homeX, y: arm.homeY } : (phaseKey === 'place' ? liveDest : { x: tgt.x, y: tgt.y });
+
+      // Never allow NN step to step through obstacle halo
+      if (showObs && (pointBlocked(nx, ny, 18, null) || segmentBlocked(arm.x, arm.y, nx, ny, 16, null))) {
+        const det = stepDetourTowards(goalTarget.x, goalTarget.y, new Set([tgt.id]));
+        if (!det) {
+          addLog(`[NAV] 目标不可达：${tgt.label} 被障碍围死，GlobalVLA 拒绝穿模，任务终止`, 'log-warn');
+          arm.nnLookahead = [];
+          draw();
+          return;
+        }
+        nx = Math.max(20, Math.min(canvas.width - 20, det.x));
+        ny = Math.max(20, Math.min(canvas.height - 20, det.y));
+      }
+
+      arm.x = nx;
+      arm.y = ny;
+
+      if (phaseKey !== lastPhase) {
+        lastPhase = phaseKey;
+        bestPhaseDist = Math.hypot(goalTarget.x - arm.x, goalTarget.y - arm.y);
+        stalledTicks = 0;
+      } else {
+        const curDist = Math.hypot(goalTarget.x - arm.x, goalTarget.y - arm.y);
+        if (curDist < bestPhaseDist - 3) {
+          bestPhaseDist = curDist;
+          stalledTicks = 0;
+        } else {
+          stalledTicks++;
+        }
+      }
+
+      // GlobalVLA2DNet itself commands gripper close (<0.5) / open (>=0.5)
+      if (!arm.holdingId && !releasedAtGoal && d.grip < 0.5) {
+        if (Math.hypot(tgt.x - arm.x, tgt.y - arm.y) <= 26) {
+          tgt.layer = 0;
+          tgt.stackedOnId = null;
+          arm.holdingId = tgt.id;
+          arm.open = 0.25;
+          arm.z = 0.14;
+          graspedOnce = true;
+          addLog(`[NN] GlobalVLA 自决策抓取 ${tgt.label} (grip=${d.grip.toFixed(2)})`, 'log-info');
+        }
+      } else if (arm.holdingId === tgt.id && d.grip >= 0.5) {
+        const canDropHere = !task.isStack &&
+          isTargetInsideValidArea(arm.x, arm.y) &&
+          isSpotFreeLive(arm.x, arm.y, tgt, objects, 8, 12, 0) &&
+          (task.destX == null || Math.hypot(task.destX - arm.x, task.destY - arm.y) <= 8);
+        if (canDropHere) {
+          tgt.x = Math.round(arm.x);
+          tgt.y = Math.round(arm.y);
+          tgt.layer = 0;
+          tgt.stackedOnId = null;
+          arm.holdingId = null;
+          arm.open = 1.0;
+          arm.z = 0.03;
+          releasedAtGoal = true;
+          addLog(`[NN] GlobalVLA 自决策释放 ${tgt.label} → (${tgt.x}, ${tgt.y})`, 'log-info');
+        } else {
+          // Enforce planner's collision-free slot or yaw-calibrated cube stack
+          const settled = await settleAndReleaseSafe(tgt);
+          if (!settled || expectedRun !== runSeq) {
+            arm.nnLookahead = [];
+            return;
+          }
+        }
+      }
+
+      if (arm.holdingId) {
+        const ho = objects.find(o => o.id === arm.holdingId);
+        if (ho) { ho.x = arm.x; ho.y = arm.y; }
+      }
+
+      arm.trail.push({ x: arm.x, y: arm.y });
+      if (arm.trail.length > 160) arm.trail.shift();
+      recordedWaypoints.push({
+        t: Number(simTime.toFixed(2)),
+        x: Math.round(arm.x),
+        y: Math.round(arm.y),
+        z: arm.z,
+        open: arm.open,
+        mode: 'global_vla'
+      });
+      draw();
+
+      const targetZone = ZONES.find(z => z.id === destZoneId);
+      const goalOk = targetZone
+        ? isTargetInsideValidArea(tgt.x, tgt.y)
+        : !ZONES.some(z => isInsideZone(z, tgt.x, tgt.y));
+
+      if (!arm.holdingId && releasedAtGoal && goalOk && (lastDone > 0.5 || Math.hypot(arm.homeX - arm.x, arm.homeY - arm.y) <= 28)) {
+        arm.nnLookahead = [];
+        draw();
+        addLog(`[OK] GlobalVLA 全局闭环完成并退回待机位: ${tgt.label} → ${destLabel} (${ticks} 步, 平均 ${(totalLat / Math.max(1, ticks)).toFixed(2)}ms)`, 'log-ok');
+        return;
+      }
+
+      if (stalledTicks >= 20 || (ticks >= 105 && !graspedOnce)) {
+        await finishWithDetourAssist(tgt, 'GlobalVLA+避障协同');
+        return;
+      }
+      await sleep(18);
+    } catch (e) {
+      arm.nnLookahead = [];
+      if (expectedRun === runSeq) {
+        addLog(`[WARN] GlobalVLA 推理异常: ${e}`, 'log-warn');
+      }
+      return;
+    }
+  }
+
+  arm.nnLookahead = [];
+  if (expectedRun !== runSeq) return;
+  const tgt = objects.find(o => o.id === targetObjId);
+  await finishWithDetourAssist(tgt, 'GlobalVLA+避障收尾');
+}
+
+async function runPrompt() {
+  const promptText = document.getElementById('prompt-input').value.trim();
+  if (!promptText) return;
+  const myRun = ++runSeq;
+  if (isExecuting) {
+    await sleep(60);
+    if (myRun !== runSeq) return;
+    releaseHeldObjectOnCancel();
+  }
+
+  isExecuting = true;
+  episodeStepCount = 0;
+  episodeBudgetExceeded = false;
+  lastEpisodeStatus = 'RUNNING';
+  arm.trail = [];
+  arm.plannedPath = [];
+  recordedWaypoints = [];
+  const langTok = Math.max(6, Math.round(promptText.length * 1.35));
+
+  try {
+    setStage('st-vision');
+    const activeObsCnt = document.getElementById('chk-obs').checked ? obstacles.length : 0;
+    const encObjCnt = Math.min(objects.length, MAX_NN_OBJECTS);
+    const encObsCnt = Math.min(activeObsCnt, MAX_NN_OBSTACLES);
+    const validGlobalTokens = 1 + encObjCnt + Math.min(ZONES.length, MAX_NN_ZONES) + encObsCnt;
+    const zoneOccupants = ZONES.map(z => {
+      const inside = objects.filter(o => isInsideZone(z, o.x, o.y)).map(o => o.label);
+      return `${z.label}:${inside.length ? inside.join('+') : '空'}`;
+    }).join(' | ');
+    addLog(`[GLOBAL] 读取全局场景状态: ${objects.length} 物体, ${ZONES.length} 区域(${zoneOccupants}), ${activeObsCnt} 障碍物 → 编码 ${validGlobalTokens}/${TOTAL_NN_TOKENS} 全局实体 Token`, 'log-info');
+    if (objects.length > MAX_NN_OBJECTS) {
+      addLog(`[WARN] 实体数 ${objects.length} > ${MAX_NN_OBJECTS}，策略输入被截断 ${objects.length - MAX_NN_OBJECTS} 个物体`, 'log-warn');
+    }
+    await sleep(140);
+    if (myRun !== runSeq) return;
+
+    setStage('st-vlm', ['st-vision']);
+    const cfg = getLlmConfig();
+    let parsed = null;
+    let usedEngine = '本地多步规划器';
+
+    if (cfg.mode !== 'local') {
+      try {
+        const resp = await fetch('/api/plan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base_url: cfg.base_url,
+            model: cfg.model,
+            api_key: cfg.api_key,
+            prompt: promptText,
+            objects: objects.map(o => ({ id: o.id, label: o.label, kind: o.kind, x: Math.round(o.x), y: Math.round(o.y) })),
+            zones: ZONES.map(z => ({ id: z.id, label: z.label, cx: Math.round(z.x + z.w / 2), cy: Math.round(z.y + z.h / 2) })),
+            obstacles: document.getElementById('chk-obs').checked ? obstacles.map(ob => ({ id: ob.id, x: ob.x, y: ob.y, w: ob.w, h: ob.h })) : []
+          })
+        });
+        if (myRun !== runSeq) return;
+        const data = await resp.json();
+        if (data.ok && data.plan && Array.isArray(data.plan.tasks)) {
+          parsed = data.plan;
+          usedEngine = `LLM (${data.model})`;
+          addLog(`[LLM] ${data.model} 拆解成功: ${parsed.reasoning || parsed.tasks.length + ' 步任务'}`, 'log-ok');
+        } else if (cfg.mode === 'llm') {
+          addLog(`[WARN] LLM 模式失败: ${data.error || '未知错误'}`, 'log-warn');
+          setStage(null, []);
+          return;
+        } else {
+          addLog(`[VLM] ${data.error || '未配置 Key'} → 自动启用本地多步规划器`, 'log-info');
+        }
+      } catch (e) {
+        if (cfg.mode === 'llm') {
+          addLog(`[WARN] /api/plan 请求异常: ${e}`, 'log-warn');
+          setStage(null, []);
+          return;
+        }
+      }
+    }
+    if (myRun !== runSeq) return;
+
+    if (!parsed) {
+      parsed = localMultiStepParse(promptText);
+    }
+    updateEngineBadge(usedEngine);
+
+    if (parsed.error) {
+      addLog(`[WARN] ${parsed.error}`, 'log-warn');
+      setStage(null, []);
+      return;
+    }
+    if (parsed.infoNotes && parsed.infoNotes.length) {
+      parsed.infoNotes.forEach(msg => addLog(msg, 'log-info'));
+    }
+
+    const globalPlan = resolveGlobalPlan(parsed.tasks, objects);
+    if (globalPlan.globalLogs.length) {
+      globalPlan.globalLogs.forEach(msg => addLog(msg, 'log-info'));
+    }
+    const built = compileTasksToSteps(globalPlan.tasks, objects);
+    if (built.reset) { resetScene(); return; }
+    if (built.infoNotes && built.infoNotes.length) {
+      built.infoNotes.forEach(msg => addLog(msg, 'log-info'));
+    }
+    if (built.warnings && built.warnings.length) {
+      built.warnings.forEach(w => addLog(w, 'log-warn'));
+    }
+    if (!built.steps.length) {
+      const wasPhysBlocked = Boolean(built.warnings && built.warnings.some(w => w.includes('[PHYS]')));
+      currentPlan = [];
+      lastSnapshotReason = wasPhysBlocked ? '当前指令被物理约束拦截，未生成动作序列' : '所有目标已在目标位，无需生成动作序列';
+      lastEpisodeStatus = wasPhysBlocked ? 'PHYS_BLOCKED' : 'NOOP';
+      currentStepIdx = -1;
+      currentSlots = {
+        intent: wasPhysBlocked ? '已拦截 / 物理约束' : (parsed.slots?.intent || '无需执行'),
+        target: parsed.slots?.target || '—',
+        destination: parsed.slots?.destination || '—',
+        visTok: validGlobalTokens,
+        langTok,
+        actTok: 0
+      };
+      renderSlots();
+      renderChunks();
+      setStage(null, ['st-vision', 'st-vlm']);
+      return;
+    }
+
+    lastExecutedPrompt = promptText;
+    const plan = built.steps.slice();
+    currentPlan = plan;
+    lastPlanSnapshot = plan.slice();
+    lastSnapshotReason = '';
+    currentStepIdx = 0;
+    updatePlanButtons();
+    if (plan.length > STEP_BUDGET) {
+      episodeBudgetExceeded = true;
+      lastEpisodeStatus = 'BUDGET_EXCEED';
+      addLog(`[BUDGET] BUDGET_EXCEED: 规划动作步数 (${plan.length} 步) 已超出单回合预算上限 (${STEP_BUDGET} 步)`, 'log-warn');
+    }
+    const detourCount = plan.filter(s => s.isDetour).length;
+    arm.plannedPath = plan.filter(s => s.type === 'move').map(s => ({ x: s.x, y: s.y, isDetour: s.isDetour }));
+
+    const hasPartialPhys = Boolean(built.warnings && built.warnings.some(w => w.includes('[PHYS]')));
+    currentSlots = {
+      intent: (parsed.slots?.intent || '多步任务') + (hasPartialPhys ? ' (含物理拦截)' : ''),
+      target: parsed.slots?.target || '—',
+      destination: parsed.slots?.destination || '—',
+      visTok: validGlobalTokens,
+      langTok,
+      actTok: plan.length * 7
+    };
+    renderSlots();
+    addLog(`[VLM] 解析槽位: 意图="${currentSlots.intent}", 目标="${currentSlots.target}", 落点="${currentSlots.destination}"`, 'log-info');
+    await sleep(160);
+    if (myRun !== runSeq) return;
+
+    setStage('st-decoder', ['st-vision', 'st-vlm']);
+    renderChunks();
+    if (detourCount > 0) {
+      addLog(`[NAV] A* 检测到直行路径碰障，已自动插入 ${detourCount} 个避障绕行路径点`, 'log-warn');
+    }
+    addLog(`[DEC] 生成 ${plan.length} 步动作序列 (${Math.ceil(plan.length / 4)} 个 chunk)`, 'log-info');
+    await sleep(160);
+    if (myRun !== runSeq) return;
+
+    setStage('st-exec', ['st-vision', 'st-vlm', 'st-decoder']);
+
+    for (let i = 0; i < plan.length; i++) {
+      if (myRun !== runSeq) return;
+      currentStepIdx = i;
+      renderChunks();
+      const s = plan[i];
+      if (s.type !== 'nn_global_task') {
+        recordBudgetStep(1);
+      }
+      addLog(`[${String(i + 1).padStart(2, '0')}] ${s.label} · ${s.code}`, s.isDetour ? 'log-warn' : '');
+
+      if (s.type === 'unreachable') {
+        addLog(`[NAV] 目标不可达：A* 无避障路径，拒绝穿模执行，任务终止`, 'log-warn');
+        setStage(null, ['st-vision', 'st-vlm', 'st-decoder', 'st-exec']);
+        return;
+      }
+      if (s.type === 'move') {
+        await animateArmTo(s.x, s.y, s.isDetour ? 340 : 420, null, myRun);
+      } else if (s.type === 'nn_global_task') {
+        await runGlobalNeuralTask(s, myRun);
+      } else if (s.type === 'open') {
+        arm.open = 1.0; draw(); await sleep(140);
+      } else if (s.type === 'close') {
+        arm.open = 0.2; draw(); await sleep(140);
+      } else if (s.type === 'descend') {
+        arm.z = s.z; draw(); await sleep(160);
+      } else if (s.type === 'lift') {
+        arm.z = s.z; draw(); await sleep(180);
+      } else if (s.type === 'grasp') {
+        const target = objects.find(o => o.id === s.objId);
+        arm.open = 0.25;
+        if (target && Math.hypot(arm.x - target.x, arm.y - target.y) < 32) {
+          target.layer = 0;
+          target.stackedOnId = null;
+          arm.holdingId = target.id;
+        } else if (target) {
+          addLog('[WARN] 抓取扰动导致轻微偏移，触发视觉纠偏', 'log-warn');
+        }
+        draw(); await sleep(180);
+      } else if (s.type === 'calibrate') {
+        const target = objects.find(o => o.id === s.objId);
+        const fromDeg = Math.round(target ? (target.angleDeg || 0) : 0);
+        const toDeg = Math.round(s.targetAngle || 0);
+        if (target) {
+          await animateAngleTo(target, s.targetAngle || 0, myRun);
+          if (myRun !== runSeq) return;
+        }
+        addLog(`[CAL] 堆叠角度校准: ${target ? target.label : ''} (${fromDeg}° → ${toDeg}°, Δθ=${s.deltaDeg >= 0 ? '+' : ''}${s.deltaDeg}°)，对齐底座 ${s.baseLabel}`, 'log-info');
+      } else if (s.type === 'realign') {
+        const target = objects.find(o => o.id === s.objId);
+        if (target) {
+          arm.open = 1.0; arm.holdingId = null; draw(); await sleep(100);
+          if (myRun !== runSeq) return;
+          await animateArmTo(target.x, target.y, 260, null, myRun);
+          if (myRun !== runSeq) return;
+          arm.open = 0.25; arm.holdingId = target.id; draw(); await sleep(150);
+        }
+      } else if (s.type === 'release') {
+        const relObj = objects.find(o => o.id === (s.objId || arm.holdingId));
+        if (relObj) {
+          relObj.layer = s.stackLayer || 0;
+          relObj.stackedOnId = s.stackOnId || null;
+          if (s.targetAngle != null) relObj.angleDeg = s.targetAngle;
+        }
+        arm.open = 1.0; arm.holdingId = null; draw();
+        if (myRun !== runSeq) return;
+        addLog(`[OK] 放置成功: ${s.objLabel || currentSlots.target} → ${s.destLabel}`, 'log-ok');
+        await sleep(180);
+      } else if (s.type === 'push') {
+        const po = objects.find(o => o.id === s.objId);
+        const dx = s.dirX ?? 1, dy = s.dirY ?? 0;
+        await animateArmTo(s.x - dx * 26, s.y - dy * 26, 460, { obj: po, dirX: dx, dirY: dy }, myRun);
+        if (myRun !== runSeq) return;
+        addLog(`[OK] 推动完成: ${po ? po.label : ''} → (${Math.round(po ? po.x : s.x)}, ${Math.round(po ? po.y : s.y)})`, 'log-ok');
+      }
+      if (myRun !== runSeq) return;
+    }
+
+    if (myRun === runSeq) {
+      if (!episodeBudgetExceeded) lastEpisodeStatus = 'OK';
+      currentStepIdx = plan.length;
+      renderSlots();
+      renderChunks();
+      setStage(null, ['st-vision', 'st-vlm', 'st-decoder', 'st-exec']);
+    }
+  } finally {
+    if (myRun === runSeq) {
+      isExecuting = false;
+    }
+  }
+}
+
+// ---------------- Canvas Rendering ----------------
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = '#edf2f7';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < canvas.width; gx += 38) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+  }
+  for (let gy = 0; gy < canvas.height; gy += 38) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+  }
+
+  for (const z of ZONES) {
+    ctx.save();
+    ctx.fillStyle = z.fill;
+    ctx.strokeStyle = z.stroke;
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.roundRect(z.x, z.y, z.w, z.h, 12); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    const inZ = objects.filter(o => isInsideZone(z, o.x, o.y));
+    const groundCnt = inZ.filter(o => (o.layer || 0) === 0).length;
+    const maxL = inZ.reduce((m, o) => Math.max(m, (o.layer || 0) + 1), 0);
+    const titleTxt = inZ.length
+      ? `${z.label} · ${inZ.length} (地${groundCnt} · L${maxL}/${MAX_STACK_LAYERS})`
+      : `${z.label} · 0 (最高L${MAX_STACK_LAYERS})`;
+    ctx.font = '600 11.5px sans-serif';
+    const ltw = ctx.measureText(titleTxt).width + 14;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = z.stroke;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(z.x + 10, z.y - 10, ltw, 20, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = z.titleColor;
+    ctx.fillText(titleTxt, z.x + 17, z.y + 4);
+    ctx.restore();
+  }
+
+  // Obstacles + safety halo
+  const showObs = document.getElementById('chk-obs').checked;
+  if (showObs) {
+    for (const ob of obstacles) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(225, 29, 72, 0.4)';
+      ctx.fillStyle = 'rgba(255, 241, 242, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.roundRect(ob.x - ob.w / 2 - 22, ob.y - ob.h / 2 - 22, ob.w + 44, ob.h + 44, 12);
+      ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#fecdd3';
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(ob.x - ob.w / 2, ob.y - ob.h / 2, ob.w, ob.h, 8);
+      ctx.fill(); ctx.stroke();
+
+      // Hazard stripes
+      ctx.strokeStyle = 'rgba(190, 18, 60, 0.35)';
+      ctx.lineWidth = 2;
+      for (let sy = -ob.h / 2 + 12; sy < ob.h / 2; sy += 14) {
+        ctx.beginPath();
+        ctx.moveTo(ob.x - ob.w / 2 + 6, ob.y + sy);
+        ctx.lineTo(ob.x + ob.w / 2 - 6, ob.y + sy - 8);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#9f1239';
+      ctx.font = '600 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ob.label, ob.x, ob.y + ob.h / 2 + 15);
+      ctx.restore();
+    }
+  }
+
+  // Planned detour path preview
+  if (arm.plannedPath.length) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217, 119, 6, 0.38)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(arm.homeX, arm.homeY);
+    arm.plannedPath.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+    arm.plannedPath.filter(p => p.isDetour).forEach(p => {
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // Neural chunk=4 lookahead preview
+  if (arm.nnLookahead && arm.nnLookahead.length) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(arm.x, arm.y);
+    arm.nnLookahead.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+    arm.nnLookahead.forEach(p => {
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // Arm trail
+  if (arm.trail.length > 1) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(79, 70, 229, 0.38)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    arm.trail.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Objects (2.5D sorted by layer ascending: bodies with yaw rotation & stack lift, then labels & badges)
+  const showDet = document.getElementById('chk-det').checked;
+  const sortedObjs = objects.slice().sort((a, b) => (a.layer || 0) - (b.layer || 0));
+  const detBoxes = [];
+  for (const o of sortedObjs) {
+    const layer = o.layer || 0;
+    const drawX = o.x + layer * 4;
+    const drawY = o.y - layer * 6;
+    const angleRad = ((o.angleDeg || 0) * Math.PI) / 180;
+
+    ctx.save();
+    ctx.translate(drawX, drawY);
+    if (o.kind === 'cube' && Math.abs(angleRad) > 0.005) {
+      ctx.rotate(angleRad);
+    }
+    ctx.shadowColor = layer > 0 ? 'rgba(15,23,42,0.34)' : 'rgba(15,23,42,0.14)';
+    ctx.shadowBlur = layer > 0 ? 12 : 8;
+    ctx.shadowOffsetX = layer > 0 ? -3 : 0;
+    ctx.shadowOffsetY = layer > 0 ? 6 : 3;
+    ctx.fillStyle = o.fill;
+    ctx.strokeStyle = layer > 0 ? '#0f172a' : o.stroke;
+    ctx.lineWidth = layer > 0 ? 2.4 : 2;
+
+    let bx, by, bw, bh;
+    if (o.kind === 'ball') {
+      ctx.beginPath(); ctx.arc(0, 0, o.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.arc(-o.r * 0.3, -o.r * 0.3, o.r * 0.28, 0, Math.PI * 2); ctx.fill();
+      bx = drawX - o.r - 4; by = drawY - o.r - 4; bw = o.r * 2 + 8; bh = o.r * 2 + 8;
+    } else if (o.kind === 'bottle') {
+      ctx.beginPath(); ctx.roundRect(-o.w / 2, -o.h / 2 + 6, o.w, o.h - 6, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.roundRect(-6, -o.h / 2 - 2, 12, 10, 3); ctx.fill(); ctx.stroke();
+      bx = drawX - o.w / 2 - 5; by = drawY - o.h / 2 - 5; bw = o.w + 10; bh = o.h + 10;
+    } else {
+      ctx.beginPath(); ctx.roundRect(-o.w / 2, -o.h / 2, o.w, o.h, 8); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      if (layer > 0) {
+        // Crisp bright inner rim to visually separate stacked cube from base
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-o.w / 2 + 2.5, -o.h / 2 + 2.5, o.w - 5, o.h - 5, 6); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(-o.w / 2 + 6, -o.h / 2 + 4); ctx.lineTo(o.w / 2 - 6, -o.h / 2 + 4); ctx.stroke();
+      }
+      bx = drawX - o.w / 2 - 5; by = drawY - o.h / 2 - 5; bw = o.w + 10; bh = o.h + 10;
+    }
+    ctx.restore();
+
+    if (layer > 0) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+      ctx.beginPath(); ctx.roundRect(drawX - 11, drawY - 8, 22, 15, 4); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`L${layer + 1}`, drawX, drawY + 3);
+      ctx.restore();
+    }
+    detBoxes.push({ o, drawX, drawY, bx, by, bw, bh });
+  }
+
+  const placedTagRects = [];
+  const rectsOverlap = (a, b) => !(a.x + a.w + 2 <= b.x || b.x + b.w + 2 <= a.x || a.y + a.h + 1 <= b.y || b.y + b.h + 1 <= a.y);
+  const denseMode = objects.length > 8;
+
+  for (const { o, drawX, bx, by, bw, bh } of detBoxes) {
+    if ((o.layer || 0) > 0) continue;
+    ctx.fillStyle = '#334155';
+    ctx.font = denseMode ? '600 10px sans-serif' : '600 11px sans-serif';
+    ctx.textAlign = 'center';
+    const lblText = denseMode && ZONES.some(z => isInsideZone(z, o.x, o.y)) ? o.label.replace('方块', '') : o.label;
+    const lblW = ctx.measureText(lblText).width + 4;
+    const lblRect = { x: drawX - lblW / 2, y: by + bh + 2, w: lblW, h: 12 };
+    if (denseMode && placedTagRects.some(p => rectsOverlap(lblRect, p))) continue;
+    placedTagRects.push(lblRect);
+    ctx.fillText(lblText, drawX, by + bh + 11.5);
+  }
+
+  if (showDet) {
+    // In dense scenes (>8 objects), prioritize nearest 6 objects to arm to prevent label soup
+    let detCandidates = detBoxes.filter(d => (d.o.layer || 0) === 0);
+    if (denseMode) {
+      detCandidates = detCandidates
+        .slice()
+        .sort((a, b) => Math.hypot(a.o.x - arm.x, a.o.y - arm.y) - Math.hypot(b.o.x - arm.x, b.o.y - arm.y))
+        .slice(0, 6);
+    }
+    for (const { o, drawX, bx, by, bw, bh } of detCandidates) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(100,116,139,0.55)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.setLineDash([]);
+      const shortId = denseMode
+        ? o.id.replace(/-\d+$/, '').replace('-cube', '').replace('-ball', '').replace('-bottle', '')
+        : o.id.replace(/-\d+$/, '');
+      const angTxt = (o.kind === 'cube' && Math.abs(o.angleDeg || 0) >= 1) ? ` ${Math.round(o.angleDeg)}°` : '';
+      const tag = `${shortId} ${o.conf.toFixed(2)}${angTxt}`;
+      ctx.font = '9.5px ui-monospace, monospace';
+      const tw = ctx.measureText(tag).width + 6;
+      const th = 14;
+      const cx0 = Math.max(4, Math.min(canvas.width - tw - 4, drawX - tw / 2));
+      const candidates = [
+        { x: cx0, y: by - 15 },
+        { x: cx0, y: by - 30 },
+        { x: cx0, y: by + bh + 15 },
+        { x: Math.max(4, Math.min(canvas.width - tw - 4, bx)), y: by - 45 }
+      ];
+      let chosen = null;
+      for (const c of candidates) {
+        const rect = { x: c.x, y: c.y, w: tw, h: th };
+        if (c.y >= 2 && c.y + th <= canvas.height - 2 && !placedTagRects.some(p => rectsOverlap(rect, p))) {
+          chosen = rect;
+          break;
+        }
+      }
+      if (!chosen) {
+        ctx.restore();
+        continue;
+      }
+      placedTagRects.push(chosen);
+      ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      ctx.fillRect(chosen.x, chosen.y, tw, th);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeRect(chosen.x, chosen.y, tw, th);
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'left';
+      ctx.fillText(tag, chosen.x + 3, chosen.y + 10.5);
+      ctx.restore();
+    }
+  }
+
+  // Robot arm
+  const baseX = 48, baseY = 215;
+  ctx.save();
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+  const midX = (baseX + arm.x) * 0.5, midY = (baseY + arm.y) * 0.5 - 24;
+  ctx.beginPath(); ctx.moveTo(baseX, baseY); ctx.lineTo(midX, midY); ctx.lineTo(arm.x, arm.y); ctx.stroke();
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(baseX, baseY); ctx.lineTo(midX, midY); ctx.lineTo(arm.x, arm.y); ctx.stroke();
+
+  ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(baseX, baseY, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#475569';
+  ctx.beginPath(); ctx.arc(baseX, baseY, 8, 0, Math.PI * 2); ctx.fill();
+
+  const jawGap = 7 + arm.open * 10;
+  ctx.fillStyle = '#4f46e5';
+  ctx.beginPath(); ctx.arc(arm.x, arm.y, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath(); ctx.roundRect(arm.x - jawGap - 5, arm.y - 10, 5, 20, 2); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(arm.x + jawGap, arm.y - 10, 5, 20, 2); ctx.fill();
+  ctx.restore();
+
+  const obsCnt = showObs ? obstacles.length : 0;
+  document.getElementById('hud-tl').textContent = `obs.t = ${simTime.toFixed(1)}s | det=${objects.length} | obs=${obsCnt}`;
+}
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+canvas.addEventListener('mousedown', e => {
+  if (isExecuting) return;
+  const p = getCanvasPos(e);
+  for (let i = objects.length - 1; i >= 0; i--) {
+    const o = objects[i];
+    if (Math.hypot(p.x - o.x, p.y - o.y) < 28) {
+      dragItem = { kind: 'obj', ref: o };
+      dragOffset = { x: p.x - o.x, y: p.y - o.y };
+      return;
+    }
+  }
+  if (document.getElementById('chk-obs').checked) {
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const ob = obstacles[i];
+      if (Math.abs(p.x - ob.x) <= ob.w / 2 && Math.abs(p.y - ob.y) <= ob.h / 2) {
+        dragItem = { kind: 'obs', ref: ob };
+        dragOffset = { x: p.x - ob.x, y: p.y - ob.y };
+        return;
+      }
+    }
+  }
+  animateArmTo(Math.round(p.x), Math.round(p.y), 260, null, runSeq);
+});
+
+window.addEventListener('mousemove', e => {
+  if (!dragItem) return;
+  const p = getCanvasPos(e);
+  dragItem.ref.x = Math.max(40, Math.min(canvas.width - 30, p.x - dragOffset.x));
+  dragItem.ref.y = Math.max(40, Math.min(canvas.height - 30, p.y - dragOffset.y));
+  draw();
+});
+
+window.addEventListener('mouseup', () => {
+  if (dragItem) {
+    addLog(`[VIS] 拖拽更新 ${dragItem.ref.label} → (${Math.round(dragItem.ref.x)}, ${Math.round(dragItem.ref.y)})`, 'log-info');
+    dragItem = null;
+  }
+});
+
+document.getElementById('prompt-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runPrompt();
+});
+
+function copyCode(btn) {
+  const activePlan = currentPlan.length ? currentPlan : lastPlanSnapshot;
+  if (!activePlan.length) {
+    addLog(`[WARN] ${lastSnapshotReason || '当前暂无动作序列可复制，请先执行指令'}`, 'log-warn');
+    return;
+  }
+  navigator.clipboard?.writeText(activePlan.map(s => s.code).join('\n')).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => btn.textContent = old, 1200);
+  });
+}
+
+function exportTrajectory() {
+  const activePlan = currentPlan.length ? currentPlan : lastPlanSnapshot;
+  if (!activePlan.length) {
+    addLog(`[WARN] ${lastSnapshotReason || '当前暂无可执行动作轨迹，请先执行指令后再导出'}`, 'log-warn');
+    return;
+  }
+  const payload = {
+    timestamp: new Date().toISOString(),
+    prompt: lastExecutedPrompt || document.getElementById('prompt-input').value,
+    episode_status: lastEpisodeStatus,
+    budget_limit: STEP_BUDGET,
+    budget_used: episodeStepCount,
+    slots: currentSlots,
+    action_chunks: activePlan,
+    objects: objects.map(o => ({ id: o.id, label: o.label, kind: o.kind, x: Math.round(o.x), y: Math.round(o.y), layer: o.layer || 0, stacked_on: o.stackedOnId || null, angle_deg: Math.round(o.angleDeg || 0) })),
+    obstacles: obstacles.map(ob => ({ id: ob.id, label: ob.label, x: Math.round(ob.x), y: Math.round(ob.y), w: ob.w, h: ob.h })),
+    waypoints: recordedWaypoints
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'vla_2d_trajectory.json';
+  a.click();
+  addLog('[EXP] 已导出轨迹 JSON (vla_2d_trajectory.json)', 'log-ok');
+}
+
+setInterval(() => {
+  simTime += 0.1;
+  const obsCnt = document.getElementById('chk-obs').checked ? obstacles.length : 0;
+  document.getElementById('hud-tl').textContent = `obs.t = ${simTime.toFixed(1)}s | det=${objects.length} | obs=${obsCnt}`;
+}, 100);
+
+function onExecModeChange() {
+  const m = document.getElementById('exec-mode').value;
+  addLog(`[SYS] 切换运动执行策略 → ${m === 'nn' ? 'GlobalVLA2DNet 全局自注意力闭环策略' : '规则 + A* 避障规划器'}`, 'log-info');
+}
+
+async function loadPolicy2dStatus() {
+  try {
+    const r = await fetch('/api/policy2d/status');
+    const d = await r.json();
+    policy2dReady = !!d.ok;
+    trainReportCache = d.report || null;
+    if (!policy2dReady) {
+      document.getElementById('exec-mode').value = 'rule';
+    } else if (trainReportCache) {
+      const ev = trainReportCache.closed_loop_eval;
+      addLog(`[NN] 已加载 GlobalVLA2DNet (${trainReportCache.model.params} 参数, 100集全局闭环成功率 ${ev.success_rate_pct}%, 无碰撞 ${ev.collision_free_rate_pct}%)`, 'log-ok');
+    }
+  } catch {
+    policy2dReady = false;
+    document.getElementById('exec-mode').value = 'rule';
+  }
+}
+
+function openTrainModal() {
+  const modal = document.getElementById('train-modal');
+  modal.classList.add('open');
+  if (!trainReportCache) {
+    document.getElementById('train-sub').textContent = '未检测到训练报告，请先运行 train_2d_policy.py';
+    return;
+  }
+  const rep = trainReportCache;
+  const ev = rep.closed_loop_eval;
+  document.getElementById('train-sub').textContent = `${rep.model.arch} · ${rep.model.params.toLocaleString()} 参数 · 设备 ${rep.device} · 用时 ${rep.elapsed_s}s`;
+  const scaleHtml = ev.by_scale ? Object.values(ev.by_scale).map(b => `
+    <div class="card" style="padding:8px 10px;background:#f8fafc">
+      <div class="card-sub">${b.label} (${b.episodes} 集)</div>
+      <div style="font-size:15px;font-weight:700;color:var(--text)">成功率 ${b.success_rate_pct}% · 无碰撞 ${b.collision_free_rate_pct}%</div>
+    </div>
+  `).join('') : '';
+  document.getElementById('train-kpis').innerHTML = `
+    <div class="card" style="padding:10px"><div class="card-sub">100集闭环成功率</div><div style="font-size:20px;font-weight:700;color:var(--emerald)">${ev.success_rate_pct}%</div></div>
+    <div class="card" style="padding:10px"><div class="card-sub">无碰撞率</div><div style="font-size:20px;font-weight:700;color:var(--indigo)">${ev.collision_free_rate_pct}%</div></div>
+    <div class="card" style="padding:10px"><div class="card-sub">验证集 MAE</div><div style="font-size:20px;font-weight:700">${rep.model.final_val_mae_px} px</div></div>
+    <div class="card" style="padding:10px"><div class="card-sub">平均推理延迟</div><div style="font-size:20px;font-weight:700">${ev.avg_inference_ms} ms</div></div>
+    ${scaleHtml ? `<div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:2px">${scaleHtml}</div>` : ''}
+  `;
+  const hist = rep.loss_history || [];
+  if (hist.length) {
+    const W = 600, H = 170, pad = { l: 44, r: 16, t: 12, b: 24 };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const maxY = Math.max(...hist.map(h => Math.max(h.train_loss, h.val_loss))) * 1.05;
+    const xm = ep => pad.l + ((ep - 1) / Math.max(1, hist.length - 1)) * pw;
+    const ym = v => pad.t + ph - (v / maxY) * ph;
+    const dTr = hist.map((h, i) => `${i === 0 ? 'M' : 'L'}${xm(h.epoch).toFixed(1)},${ym(h.train_loss).toFixed(1)}`).join(' ');
+    const dVa = hist.map((h, i) => `${i === 0 ? 'M' : 'L'}${xm(h.epoch).toFixed(1)},${ym(h.val_loss).toFixed(1)}`).join(' ');
+    document.getElementById('train-loss-svg').innerHTML = `
+      <line x1="${pad.l}" y1="${pad.t+ph}" x2="${W-pad.r}" y2="${pad.t+ph}" stroke="#cbd5e1"/>
+      <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${pad.t+ph}" stroke="#cbd5e1"/>
+      <path d="${dTr}" fill="none" stroke="#4f46e5" stroke-width="2.2"/>
+      <path d="${dVa}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-dasharray="4 3"/>
+      <text x="${W-120}" y="22" fill="#4f46e5" font-size="11">● Train (${rep.model.final_train_loss})</text>
+      <text x="${W-120}" y="38" fill="#10b981" font-size="11">● Val (${rep.model.best_val_loss})</text>
+    `;
+  }
+  document.getElementById('train-paths').innerHTML = `
+    <div>数据集: ${rep.dataset.path} (${rep.dataset.episodes} eps / ${rep.dataset.samples} samples)</div>
+    <div>模型权重: ${rep.model.checkpoint}</div>
+  `;
+}
+
+const initCfg = getLlmConfig();
+updateEngineBadge(initCfg.mode === 'local' ? '本地多步规划器' : (initCfg.api_key ? `LLM (${initCfg.model})` : '自动 (无Key回退本地)'));
+resetScene();
+loadPolicy2dStatus().then(() => setTimeout(() => runPrompt(), 220));
+</script>
+</body>
+</html>

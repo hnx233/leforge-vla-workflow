@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeForge Run Inspector · 训练与评估诊断台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◈</span>
+    <div>
+      <h1>LeForge Run Inspector</h1>
+      <p class="sub">训练失败归因 · 开环/闭环评估对比 · 一键出报告</p>
+    </div>
+  </div>
+  <div class="actions">
+    <span id="data-dir" class="data-dir" title="数据目录"></span>
+    <button id="refresh" class="btn">重新扫描</button>
+    <a id="report" class="btn primary" href="/api/report.md">导出报告</a>
+  </div>
+</header>
+
+<main>
+  <section id="kpis" class="kpis"></section>
+  <section id="insights" class="insights"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>开环 vs 闭环</h2>
+      <p class="hint">每个点是一个模型（训练记录与导出的权重副本已合并）；横轴＝离线动作误差（越小越好），纵轴＝仿真成功率，竖线为 95% 置信区间。</p>
+    </div>
+    <div id="scatter" class="scatter"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>任务列表</h2>
+      <p class="hint">点击任意一行查看配置、实际执行命令与失败证据。</p>
+    </div>
+    <div class="table-wrap">
+      <table id="runs">
+        <thead>
+          <tr>
+            <th data-sort="name">任务</th>
+            <th data-sort="policy">策略</th>
+            <th data-sort="runner">机器</th>
+            <th data-sort="current_step">步数</th>
+            <th data-sort="final_loss">loss</th>
+            <th data-sort="duration_min">时长</th>
+            <th data-sort="action_mae">MAE</th>
+            <th data-sort="success_rate">仿真成功率</th>
+            <th data-sort="state">状态</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>失败归因</h2>
+      <p class="hint">按日志特征自动定位，附命中的原始日志行与修法。</p>
+    </div>
+    <div id="failures" class="failures"></div>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <h2 id="drawer-title">任务详情</h2>
+    <button id="drawer-close" class="btn ghost">关闭</button>
+  </div>
+  <div id="drawer-body" class="drawer-body"></div>
+</aside>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

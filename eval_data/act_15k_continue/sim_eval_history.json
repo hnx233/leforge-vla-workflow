@@ -1,0 +1,12 @@
+[
+  {
+    "ts": 1796390161.3398504,
+    "step": 5000,
+    "env": "C:\\Users\\24853\\LeForge\\sim\\so101-tabletop-mujoco",
+    "n_episodes": 30,
+    "n_success": 14,
+    "pc_success": 46.666666666666664,
+    "avg_max_reward": 0.4666666666666667,
+    "run_dir": "sim_eval/20261204_211601"
+  }
+]

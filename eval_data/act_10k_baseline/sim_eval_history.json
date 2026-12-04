@@ -1,0 +1,22 @@
+[
+  {
+    "ts": 1796146777.2212112,
+    "step": 10000,
+    "env": "C:\\Users\\24853\\LeForge\\sim\\so101-tabletop-mujoco",
+    "n_episodes": 10,
+    "n_success": 2,
+    "pc_success": 20.0,
+    "avg_max_reward": 0.2,
+    "run_dir": "sim_eval/20261202_013937"
+  },
+  {
+    "ts": 1796384800.9602046,
+    "step": 10000,
+    "env": "C:\\Users\\24853\\LeForge\\sim\\so101-tabletop-mujoco",
+    "n_episodes": 30,
+    "n_success": 8,
+    "pc_success": 26.666666666666668,
+    "avg_max_reward": 0.26666666666666666,
+    "run_dir": "sim_eval/20261204_194640"
+  }
+]
